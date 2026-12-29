@@ -14,7 +14,7 @@ All notable changes to Branch Hub are documented here. Version labels **`v1.x`**
   - `backend` runs the unit and Testcontainers integration tests, and `frontend` runs the production build and the unit tests. `frontend` also reports `npm audit` without failing.
   - `config` validates both Compose setups, the Prometheus config with its alert rules, and the Alertmanager config.
   - `e2e` starts the stack with Compose, fails if `openapi.generated.ts` does not match the API, and runs both Playwright smoke suites.
-- **`CodeQL` workflow:** scans the Java and TypeScript code on pull requests, on pushes to `main` and every Monday. The first scan found no problems.
+- **`CodeQL` workflow:** scans the Java and TypeScript code on pull requests, on pushes to `main` and every Monday. The first scan of `main` reported one finding, the disabled CSRF protection in `SecurityConfig`. It was reviewed and accepted, see [security](https://github.com/JuanMaVelezPa/branch-hub/blob/v1.3.0/docs/security.md#checks-in-ci-spec-06).
 - **`Release` workflow:** a pushed `vX.Y.Z` tag publishes a GitHub Release with that version's section of this file.
 - **Protection of `main`:** a ruleset requires a pull request with `backend`, `frontend`, `config` and `e2e` green, and blocks force pushes and deletion.
 - **Docs:** status badges in the README, and [what CI checks and how to publish a release](https://github.com/JuanMaVelezPa/branch-hub/blob/v1.3.0/docs/getting-started.md#continuous-integration).

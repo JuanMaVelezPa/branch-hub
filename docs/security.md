@@ -133,6 +133,8 @@ Aligned with [roadmap/frontend.md](roadmap/frontend.md).
 ### Checks in CI (SPEC 06)
 
 - **CodeQL** scans our Java and TypeScript code on every pull request, on every push to `main` and every Monday, because new queries can find problems in old code. It is not a required check. Review its findings in the Security tab.
+  - On a pull request, CodeQL can leave out problems in lines the pull request does not change. The full list is the one of `main`.
+  - **Accepted finding, `java/spring-disabled-csrf-protection`:** Spring's CSRF protection is off in `SecurityConfig` on purpose. The API authenticates requests with a JWT in the `Authorization` header, which a browser never adds by itself. Only `POST /api/v1/auth/refresh` and `/logout` use a cookie, and it is `HttpOnly`, `SameSite=Lax` and limited to `/api/v1/auth`, so browsers do not send it on a `POST` from another site. Remaining gap: the other `jotaeme.dev` subdomains count as the same site. A page there could trigger a refresh or a logout, but it could not read the new token, because the API does not allow other origins (no CORS). Review this decision if another endpoint starts to authenticate with a cookie.
 - **`npm audit --omit=dev`** reports known vulnerabilities in the production npm packages, in the summary of the `frontend` job. It does not block a merge yet; SPEC 07 fixes the current findings first.
 - **Least privilege:** the workflows get a read-only token. Only `analyze` can write security results, and only `release` can write to the repository.
 - **No secrets to steal:** no workflow uses a repository secret, `pull_request_target` or a self-hosted runner, so a pull request from a fork gets neither credentials nor access to the server.
