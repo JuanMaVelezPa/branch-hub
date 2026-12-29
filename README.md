@@ -104,7 +104,7 @@ branch-hub/
 
 ## Roadmap
 
-Releases `v1.0` to `v1.2` are done (API, SPA, hardening, identity and the admin platform); see [docs/roadmap/status.md](docs/roadmap/status.md) for what is next.
+Releases `v1.0` to `v1.3` are done (API, SPA, hardening, identity, the admin platform and the SPA cache); see [docs/roadmap/status.md](docs/roadmap/status.md) for what is next.
 
 ## Author
 
