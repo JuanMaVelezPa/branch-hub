@@ -80,3 +80,37 @@ jobs:
 
       - name: Test
         run: npm test
+
+  config:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        # Unlike the default shell, this one also fails when the first command of a pipe fails
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Validate the dev Compose setup
+        run: docker compose --env-file .env.example -f docker-compose.yml config --quiet
+
+      - name: Validate the prod Compose setup
+        run: docker compose --env-file .env.prod.example -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+
+      # promtool and amtool ship inside the images, so they run on the versions that docker-compose.yml deploys
+      - name: Read the monitoring image tags
+        run: |
+          docker compose --env-file .env.example -f docker-compose.yml config --format json > compose.json
+          echo "PROMETHEUS_IMAGE=$(jq -er .services.prometheus.image compose.json)" >> "$GITHUB_ENV"
+          echo "ALERTMANAGER_IMAGE=$(jq -er .services.alertmanager.image compose.json)" >> "$GITHUB_ENV"
+
+      # Mounted where the real container has it, because prometheus.yml points to /etc/prometheus/alerts.yml
+      - name: Validate Prometheus config and alert rules
+        run: |
+          docker run --rm -v "$PWD/monitoring/prometheus:/etc/prometheus:ro" \
+            --entrypoint promtool "$PROMETHEUS_IMAGE" check config /etc/prometheus/prometheus.yml
+
+      - name: Validate Alertmanager config
+        run: |
+          docker run --rm -v "$PWD/monitoring/alertmanager:/etc/alertmanager:ro" \
+            --entrypoint amtool "$ALERTMANAGER_IMAGE" check-config /etc/alertmanager/alertmanager.yml
