@@ -1,8 +1,10 @@
 package dev.jotaeme.branchhub.infrastructure.config;
 
+import dev.jotaeme.branchhub.infrastructure.security.CrossOriginAuthRequestMatcher;
 import dev.jotaeme.branchhub.infrastructure.security.JwtAuthenticationFilter;
 import dev.jotaeme.branchhub.infrastructure.security.JwtProperties;
 import dev.jotaeme.branchhub.infrastructure.security.LoginLockoutProperties;
+import dev.jotaeme.branchhub.infrastructure.security.UnissuedCsrfTokenRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -47,7 +49,10 @@ public class SecurityConfig {
             ObjectMapper objectMapper)
             throws Exception {
         http
-                .csrf(csrf -> csrf.disable())
+                // Only the auth endpoints use a cookie; the rest needs a JWT header, which browsers never add by themselves
+                .csrf(csrf -> csrf
+                        .requireCsrfProtectionMatcher(new CrossOriginAuthRequestMatcher())
+                        .csrfTokenRepository(new UnissuedCsrfTokenRepository()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(problemAuthEntryPoint(objectMapper))

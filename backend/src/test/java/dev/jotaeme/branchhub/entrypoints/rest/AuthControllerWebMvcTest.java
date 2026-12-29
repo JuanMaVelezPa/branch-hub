@@ -7,6 +7,8 @@ import dev.jotaeme.branchhub.application.security.usecase.RefreshTokenUseCase;
 import dev.jotaeme.branchhub.application.common.exception.UnauthorizedException;
 import dev.jotaeme.branchhub.application.common.exception.UnprocessableEntityException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -15,7 +17,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.List;
+
 import static org.hamcrest.Matchers.containsString;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -117,5 +122,34 @@ class AuthControllerWebMvcTest extends AbstractPostgresIntegrationTest {
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("REFRESH_TOKEN")))
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("Max-Age=0")));
         verify(refreshTokenUseCase, never()).execute(Mockito.any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"same-site", "cross-site"})
+    void shouldRejectCookieRequestsFromAnotherOrigin(String fetchSite) throws Exception {
+        for (String path : List.of("/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout")) {
+            mockMvc.perform(post(path)
+                            .header("Sec-Fetch-Site", fetchSite)
+                            .cookie(new jakarta.servlet.http.Cookie("REFRESH_TOKEN", "old-refresh-token")))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.title").value("Forbidden"))
+                    // Neither a cleared refresh cookie nor a new session
+                    .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE))
+                    .andExpect(result -> assertNull(result.getRequest().getSession(false)));
+        }
+        verify(authenticateUserUseCase, never()).execute(Mockito.any());
+        verify(refreshTokenUseCase, never()).execute(Mockito.any());
+    }
+
+    @Test
+    void shouldRefreshFromTheSameOrigin() throws Exception {
+        Mockito.when(refreshTokenUseCase.execute(Mockito.any()))
+                .thenReturn(new AuthResult("new-access-token", "new-refresh-token"));
+
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                        .header("Sec-Fetch-Site", "same-origin")
+                        .cookie(new jakarta.servlet.http.Cookie("REFRESH_TOKEN", "old-refresh-token")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("new-access-token"));
     }
 }

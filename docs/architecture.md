@@ -128,7 +128,7 @@ Handled errors are RFC 7807 Problem Details: `type`, `title`, `status`, `detail`
 ## Authentication and access
 
 - **Login** (`POST /api/v1/auth/login`) returns a short-lived access JWT in the response body and sets an HttpOnly refresh cookie. The SPA keeps the access token only in memory.
-- **Refresh and logout** (`POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`) act on the refresh cookie.
+- **Refresh and logout** (`POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`) act on the refresh cookie. A browser can call the auth endpoints only from the same origin; from any other it gets a 403 (see [CSRF protection](security.md#csrf-protection-of-the-auth-endpoints)).
 - **In the SPA**, HTTP interceptors run in a fixed order: `apiInterceptor` → `authErrorInterceptor` → `refreshInterceptor`. On a 401, `refreshInterceptor` refreshes through the cookie and retries the request once.
 - **Roles:**
 

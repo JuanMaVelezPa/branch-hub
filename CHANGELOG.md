@@ -8,14 +8,15 @@ All notable changes to Branch Hub are documented here. Version labels **`v1.x`**
 
 **Closed:** waves 2 and 3 of the roadmap, v1.2 (IAM2, the admin platform) and v1.3 (F3, the SPA cache with TanStack Query). v1.2 never had its own tag, so this release covers both, plus SPEC 01 to SPEC 06.
 
-**Continuous integration with GitHub Actions (SPEC 06).** No application code or API contract change.
+**Continuous integration with GitHub Actions (SPEC 06).** No API contract change. The only application change is the CSRF fix below.
 
 - **`CI` workflow**, on every pull request and every push to `main`:
   - `backend` runs the unit and Testcontainers integration tests, and `frontend` runs the production build and the unit tests. `frontend` also reports `npm audit` without failing.
   - `config` validates both Compose setups, the Prometheus config with its alert rules, and the Alertmanager config.
   - `e2e` starts the stack with Compose, fails if `openapi.generated.ts` does not match the API, and runs both Playwright smoke suites.
-- **`CodeQL` workflow:** scans the Java and TypeScript code on pull requests, on pushes to `main` and every Monday. The first scan of `main` reported one finding, the disabled CSRF protection in `SecurityConfig`. It was reviewed and accepted, see [security](https://github.com/JuanMaVelezPa/branch-hub/blob/v1.3.0/docs/security.md#checks-in-ci-spec-06).
+- **`CodeQL` workflow:** scans the Java and TypeScript code on pull requests, on pushes to `main` and every Monday. The first scan of `main` reported one finding, the disabled CSRF protection, fixed in this release.
 - **`Release` workflow:** a pushed `vX.Y.Z` tag publishes a GitHub Release with that version's section of this file.
+- **Security fix:** `POST /api/v1/auth/**` now answers `403` when a browser sends it from a page of another origin (`Sec-Fetch-Site`). Before, a page on another `jotaeme.dev` subdomain could log a user out. Clients that are not browsers are not affected. See [security](https://github.com/JuanMaVelezPa/branch-hub/blob/v1.3.0/docs/security.md#csrf-protection-of-the-auth-endpoints).
 - **Protection of `main`:** a ruleset requires a pull request with `backend`, `frontend`, `config` and `e2e` green, and blocks force pushes and deletion.
 - **Docs:** status badges in the README, and [what CI checks and how to publish a release](https://github.com/JuanMaVelezPa/branch-hub/blob/v1.3.0/docs/getting-started.md#continuous-integration).
 
