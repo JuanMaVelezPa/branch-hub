@@ -28,7 +28,7 @@ The original request covered CI, version upgrades and automatic deployment. It w
 **In:**
 
 - **`CI` workflow** (`.github/workflows/ci.yml`), on every pull request, and on every push to `main`. Four jobs, all on `ubuntu-24.04`:
-  - `backend`: `./gradlew clean test` on Java 25 (Temurin). Testcontainers uses the runner's Docker.
+  - `backend`: `./gradlew clean test --rerun` on Java 25 (Temurin). `--rerun` runs the tests even when the Gradle build cache holds a result. Testcontainers uses the runner's Docker.
   - `frontend`: `npm ci`, `npm run build` and `npm test` on Node 22, the version the frontend `Dockerfile` uses. It also runs `npm audit --omit=dev` as a report that never fails the job.
   - `config`: `docker compose config` for the dev and prod setups, `promtool check config` and `amtool check-config`.
   - `e2e`: builds and starts `postgres`, `kafka`, `app` and `web` with Compose, checks the OpenAPI contract, then runs both Playwright smoke suites.

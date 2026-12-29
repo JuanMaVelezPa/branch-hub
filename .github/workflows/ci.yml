@@ -33,9 +33,10 @@ jobs:
       # Caches the Gradle distribution and the dependencies
       - uses: gradle/actions/setup-gradle@v6
 
-      # The integration tests start PostgreSQL with Testcontainers, on the Docker of the runner
+      # The integration tests start PostgreSQL with Testcontainers, on the Docker of the runner.
+      # --rerun: without it, Gradle reuses a cached result and skips the tests when the code did not change
       - name: Test
-        run: ./gradlew clean test
+        run: ./gradlew clean test --rerun
 
       - name: Upload test reports
         if: failure()
