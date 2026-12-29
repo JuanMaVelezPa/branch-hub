@@ -141,6 +141,16 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      # The committed typings must match the API of this job, or the typed contract of the SPA protects nothing
+      - name: OpenAPI contract
+        working-directory: frontend
+        run: |
+          npm run openapi:generate
+          if ! git diff --exit-code -- src/app/core/models/openapi.generated.ts; then
+            echo "::error file=frontend/src/app/core/models/openapi.generated.ts::This file does not match the API. Start the backend, run 'npm run openapi:generate' in frontend/ and commit the result."
+            exit 1
+          fi
+
       - name: Install Chromium
         working-directory: frontend
         run: npx playwright install --with-deps chromium
