@@ -27,7 +27,7 @@ The original request covered CI, version upgrades and automatic deployment. It w
 
 **In:**
 
-- **`CI` workflow** (`.github/workflows/ci.yml`), on every pull request, and on every push to `main`. Four jobs, all on `ubuntu-latest`:
+- **`CI` workflow** (`.github/workflows/ci.yml`), on every pull request, and on every push to `main`. Four jobs, all on `ubuntu-24.04`:
   - `backend`: `./gradlew clean test` on Java 25 (Temurin). Testcontainers uses the runner's Docker.
   - `frontend`: `npm ci`, `npm run build` and `npm test` on Node 22, the version the frontend `Dockerfile` uses. It also runs `npm audit --omit=dev` as a report that never fails the job.
   - `config`: `docker compose config` for the dev and prod setups, `promtool check config` and `amtool check-config`.
@@ -83,6 +83,7 @@ concurrency:
 ```
 
 - These settings match `event-bank/.github/workflows/ci.yml`, the owner's other pipeline.
+- Every job of the three workflows runs on `ubuntu-24.04`, never on `ubuntu-latest`. This is the one difference with `event-bank`.
 - No path filters. A required check that is skipped by a path filter leaves the pull request waiting forever.
 - Every job sets `timeout-minutes`: 15 for `backend`, `frontend`, `config` and `release`, and 30 for `e2e` and `analyze`.
 - Actions are pinned to their major version. On 2026-12-29 those are `actions/checkout@v7`, `actions/setup-java@v6`, `actions/setup-node@v7`, `gradle/actions@v6` and `actions/upload-artifact@v7`.
@@ -154,6 +155,7 @@ Steps marked *(owner)* are run by the owner. Claude proposes the exact commands.
 - **Pull request with green checks and no approvals.** The owner works alone, so a required approval would block every merge.
 - **Admin bypass allowed**, over a rule with no exceptions. A GitHub Actions outage must not block an urgent fix.
 - **Releases from a pushed tag**, over `release-please`. The changelog is written by hand and versions follow roadmap waves, not commit types.
+- **Pinned runner `ubuntu-24.04`**, over `ubuntu-latest`. Decided during step 3: `ubuntu-latest` is already Ubuntu 26.04, and Playwright 1.59.1 cannot install Chromium there. A pinned version changes only when the owner decides it.
 - **Start at `v1.3.0`**, over `v1.4.0`. The roadmap marks waves 2 and 3 as done and reserves v1.4 for IAM3.
 
 **Chosen while writing, to confirm on review:**
@@ -170,6 +172,7 @@ Steps marked *(owner)* are run by the owner. Claude proposes the exact commands.
 | --- | --- |
 | Flaky `e2e`, because Kafka and the API start slowly on a small runner | `--wait` uses the existing health checks, Playwright already retries once, and the job prints the logs when it fails. |
 | Docker Hub rate limits on shared runners | Re-run the job. If it repeats, a later change can add a registry mirror or a login. |
+| GitHub retires the `ubuntu-24.04` runner some day | SPEC 07 upgrades Playwright, and then moves every job to `ubuntu-26.04` in one change. |
 | Renaming a job leaves a required check that never reports | The job names are listed in this spec and in `CLAUDE.md`. Renaming one means updating the ruleset. |
 | CodeQL does not yet support a Java 25 feature used in the code | Step 5 checks it before merging. CodeQL is not required, so it cannot block a merge. |
 | Spring Boot 4.0 loses support on 2026-12-31, while this spec is in progress | SPEC 07 starts right after this one, with Spring Boot as its first upgrade after the security patches. |
