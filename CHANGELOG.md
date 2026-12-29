@@ -4,6 +4,21 @@ All notable changes to Branch Hub are documented here. Version labels **`v1.x`**
 
 ## Unreleased
 
+## v1.3.0
+
+**Closed:** waves 2 and 3 of the roadmap, v1.2 (IAM2, the admin platform) and v1.3 (F3, the SPA cache with TanStack Query). v1.2 never had its own tag, so this release covers both, plus SPEC 01 to SPEC 06.
+
+**Continuous integration with GitHub Actions (SPEC 06).** No application code or API contract change.
+
+- **`CI` workflow**, on every pull request and every push to `main`:
+  - `backend` runs the unit and Testcontainers integration tests, and `frontend` runs the production build and the unit tests. `frontend` also reports `npm audit` without failing.
+  - `config` validates both Compose setups, the Prometheus config with its alert rules, and the Alertmanager config.
+  - `e2e` starts the stack with Compose, fails if `openapi.generated.ts` does not match the API, and runs both Playwright smoke suites.
+- **`CodeQL` workflow:** scans the Java and TypeScript code on pull requests, on pushes to `main` and every Monday. The first scan found no problems.
+- **`Release` workflow:** a pushed `vX.Y.Z` tag publishes a GitHub Release with that version's section of this file.
+- **Protection of `main`:** a ruleset requires a pull request with `backend`, `frontend`, `config` and `e2e` green, and blocks force pushes and deletion.
+- **Docs:** status badges in the README, and [what CI checks and how to publish a release](https://github.com/JuanMaVelezPa/branch-hub/blob/v1.3.0/docs/getting-started.md#continuous-integration).
+
 **Public demo access (SPEC 05).** Visitors can try the published app with a shared `APP_ADMIN` account, on sample data that resets every week.
 
 - **API:**
@@ -18,11 +33,11 @@ All notable changes to Branch Hub are documented here. Version labels **`v1.x`**
   - Scheduling no longer depends on `app.notifications.enabled` for the demo reset.
 - **Ops:** `docker-compose.prod.yml` passes the `DEMO_*` vars and `.env.prod.example` documents them. **Action needed** on the server: add the `DEMO_*` values to `.env` (the real demo password lives only there). The first reset deletes every existing branch; back up first if any matter.
 - **Tests:** Testcontainers integration tests for the demo user, the lockout exemption, the endpoint, the reset (including rollback) and the scheduler and metric; Vitest specs for the card, the service and the login fix. The test Hikari pool is capped at 4 connections.
-- **Docs:** how to try the demo in the [README](README.md#try-the-demo), why the credentials are public in [security](docs/security.md#the-public-demo-account-spec-05), properties and job in the [backend README](backend/README.md#public-demo), the card in the [frontend README](frontend/README.md#public-demo-card-login), and a "Public demo" request in the Postman collection.
+- **Docs:** how to try the demo in the [README](https://github.com/JuanMaVelezPa/branch-hub/blob/v1.3.0/README.md#try-the-demo), why the credentials are public in [security](https://github.com/JuanMaVelezPa/branch-hub/blob/v1.3.0/docs/security.md#the-public-demo-account-spec-05), properties and job in the [backend README](https://github.com/JuanMaVelezPa/branch-hub/blob/v1.3.0/backend/README.md#public-demo), the card in the [frontend README](https://github.com/JuanMaVelezPa/branch-hub/blob/v1.3.0/frontend/README.md#public-demo-card-login), and a "Public demo" request in the Postman collection.
 
 **Published Branch Hub through the shared ingress (SPEC 04).** Configuration only: no application code or API contract change.
 
-- **Host ports:** every port in `docker-compose.yml` is bound to `127.0.0.1` in the block 18090–18095: web `WEB_PORT=18090`, API `API_PORT=18091`, Grafana `GRAFANA_PORT=18092`, Prometheus `PROMETHEUS_PORT=18093`, Alertmanager `ALERTMANAGER_PORT=18094`, PostgreSQL `POSTGRES_PORT=18095`. Kafka (9092) and the Blackbox exporter (9115) no longer publish a host port. **Action needed:** remove `WEB_PORT=8080` / `API_PORT=8081` from your `.env`, recreate the stack and update SSH forwards and database clients (see [getting started](docs/getting-started.md#ports-and-urls)).
+- **Host ports:** every port in `docker-compose.yml` is bound to `127.0.0.1` in the block 18090–18095: web `WEB_PORT=18090`, API `API_PORT=18091`, Grafana `GRAFANA_PORT=18092`, Prometheus `PROMETHEUS_PORT=18093`, Alertmanager `ALERTMANAGER_PORT=18094`, PostgreSQL `POSTGRES_PORT=18095`. Kafka (9092) and the Blackbox exporter (9115) no longer publish a host port. **Action needed:** remove `WEB_PORT=8080` / `API_PORT=8081` from your `.env`, recreate the stack and update SSH forwards and database clients (see [getting started](https://github.com/JuanMaVelezPa/branch-hub/blob/v1.3.0/docs/getting-started.md#ports-and-urls)).
 - **Prod overlay** (`docker-compose.prod.yml`), the stack the server runs through `COMPOSE_FILE` in its `.env`:
   - `web` and `grafana` join the external `edge` network that `cloudflared` uses. Public URLs: `https://code-branchhub.jotaeme.dev` (SPA, `/api`, Swagger) and `https://code-branchhub-grafana.jotaeme.dev`.
   - `app`: `Secure` refresh cookie, Swagger and API docs on, actuator `health,info,prometheus` open on the private network so Prometheus can scrape it.
@@ -34,7 +49,7 @@ All notable changes to Branch Hub are documented here. Version labels **`v1.x`**
 - **Alertmanager:** the committed `alertmanager.yml` reads the Discord webhook from `webhook_url_file`, like the local copy, so the prod overlay sends real alerts.
 - **Env templates:** `.env.example` and `.env.prod.example` list the block ports (commented, the compose file holds the defaults). `.env.prod.example` adds `COMPOSE_FILE`, `SECURITY_COOKIES_SECURE=true` and `GRAFANA_PUBLIC_URL`. `.gitignore` now also ignores `.env*.bak` (the server keeps its old dev `.env` as `.env.dev.bak`).
 - **Dev tooling:** `npm start` proxies to `http://localhost:18091`, Playwright defaults to `http://localhost:18090`, `openapi:generate` reads `http://localhost:18091/v3/api-docs`, and the Postman `baseUrl` is `http://localhost:18091`.
-- **Docs:** ports, the server mode and the `edge` prerequisite in [getting started](docs/getting-started.md#server-mode-the-prod-overlay); what is public and why in [security](docs/security.md#8-what-is-public-on-the-published-demo-and-why).
+- **Docs:** ports, the server mode and the `edge` prerequisite in [getting started](https://github.com/JuanMaVelezPa/branch-hub/blob/v1.3.0/docs/getting-started.md#server-mode-the-prod-overlay); what is public and why in [security](https://github.com/JuanMaVelezPa/branch-hub/blob/v1.3.0/docs/security.md#8-what-is-public-on-the-published-demo-and-why).
 
 **Gave the SPA its own visual identity (SPEC 03).** Frontend only: no backend or API contract change.
 
@@ -55,7 +70,7 @@ All notable changes to Branch Hub are documented here. Version labels **`v1.x`**
 - **TypeScript 6 readiness:** `tsconfig.app.json` and `tsconfig.spec.json` set `rootDir: ./src` explicitly, which TypeScript 6 (and editors that bundle it) now requires.
 - **Self-critique pass:** removed the always-visible sort icon from idle column headers. The hint now shows only on hover or keyboard focus.
 - **Tests:** unit specs for the sidebar preference, the audit action labels, relative time and the dictionaries. The smoke suites use the new `nav-*` and `branch-add` test IDs. New `npm run test:e2e:screenshots` captures every screen at 390 and 1280 px in light and dark into the gitignored `frontend/e2e/__screenshots__/`.
-- **Docs:** [frontend/README.md](frontend/README.md#design-direction) documents the design direction, tokens with contrast ratios, rules, shell behavior and the screenshot command. The root README screenshots in `docs/images/` are refreshed, with a new `dashboard.png`. `DOCS_IMAGES=1 npm run test:e2e:screenshots` regenerates them.
+- **Docs:** [frontend/README.md](https://github.com/JuanMaVelezPa/branch-hub/blob/v1.3.0/frontend/README.md#design-direction) documents the design direction, tokens with contrast ratios, rules, shell behavior and the screenshot command. The root README screenshots in `docs/images/` are refreshed, with a new `dashboard.png`. `DOCS_IMAGES=1 npm run test:e2e:screenshots` regenerates them.
 
 **Flyway now owns the database schema (SPEC 02).**
 
@@ -64,7 +79,7 @@ All notable changes to Branch Hub are documented here. Version labels **`v1.x`**
   - Replaced `V1`–`V4` with one baseline, `V1__init_schema.sql`. Flyway had never run anywhere, so no checksum breaks. The baseline is frozen from now on.
   - Dropped the redundant `iam_user_email_idx`; the unique constraint on `iam_user.email` already indexes it.
   - The `docker` profile no longer sets `ddl-auto=update`, so every profile uses `validate`.
-  - **Action needed:** a local database Hibernate created has no Flyway history. Run `docker compose down -v` once (see [getting started](docs/getting-started.md#database-urls)).
+  - **Action needed:** a local database Hibernate created has no Flyway history. Run `docker compose down -v` once (see [getting started](https://github.com/JuanMaVelezPa/branch-hub/blob/v1.3.0/docs/getting-started.md#database-urls)).
 - **Tests:**
   - Testcontainers moved from the pinned `1.21.4` to the `2.0.4` that Spring Boot manages, with `@ServiceConnection`.
   - Every Spring context test runs on one shared PostgreSQL container built by the migrations. H2 is removed, and `./gradlew test` needs Docker.
@@ -75,7 +90,7 @@ All notable changes to Branch Hub are documented here. Version labels **`v1.x`**
 
 - **Rename:**
   - The Java base package moved from `com.jm.spring_web` to `dev.jotaeme.branchhub`. The main class is now `BranchHubApplication`, the Gradle project is `branch-hub` (group `dev.jotaeme`), and `spring.application.name` is `branch-hub`.
-  - The database and user changed from `companydb` / `company` to `branchhub`. Existing local stacks need `docker compose down -v` (see [getting started](docs/getting-started.md#database-urls)).
+  - The database and user changed from `companydb` / `company` to `branchhub`. Existing local stacks need `docker compose down -v` (see [getting started](https://github.com/JuanMaVelezPa/branch-hub/blob/v1.3.0/docs/getting-started.md#database-urls)).
   - Docker Compose now has the project name `branch-hub`, and all containers are `branch-hub-*`.
   - The Prometheus job is `branch-hub-api`, the alert group is `branch-hub-alerts`, and the alerts are `BranchHubApiDown` and `BranchHubApiFlapping`.
   - The Grafana dashboard is `branch-hub-observability`.
@@ -93,8 +108,8 @@ All notable changes to Branch Hub are documented here. Version labels **`v1.x`**
   - Failed logins are counted in Prometheus. `app_auth_login_total` now has the same tag keys for success (`reason="none"`) and failure, so the failure meter is no longer rejected.
   - The admin sub-navigation renders as tabs again: the DaisyUI `include` list in `styles.css` now has the `tab` component, and the markup uses the v5 class `tabs-box` instead of `tabs-boxed`.
 - **Docs:**
-  - Added an MIT [LICENSE](LICENSE), [docs/architecture.md](docs/architecture.md) with Mermaid diagrams, and [docs/getting-started.md](docs/getting-started.md).
-  - Rewrote the root README and [docs/README.md](docs/README.md).
+  - Added an MIT [LICENSE](https://github.com/JuanMaVelezPa/branch-hub/blob/v1.3.0/LICENSE), [docs/architecture.md](https://github.com/JuanMaVelezPa/branch-hub/blob/v1.3.0/docs/architecture.md) with Mermaid diagrams, and [docs/getting-started.md](https://github.com/JuanMaVelezPa/branch-hub/blob/v1.3.0/docs/getting-started.md).
+  - Rewrote the root README and [docs/README.md](https://github.com/JuanMaVelezPa/branch-hub/blob/v1.3.0/docs/README.md).
   - Rewrote the roadmap as project documentation.
 
 ## v1.1.0

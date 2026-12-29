@@ -14,9 +14,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The job names are required checks in the ruleset of main: renaming one means updating the ruleset
+# Pinned runner: ubuntu-latest is already 26.04, which Playwright 1.59 does not support
 jobs:
   backend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
       run:
@@ -32,9 +33,10 @@ jobs:
       # Caches the Gradle distribution and the dependencies
       - uses: gradle/actions/setup-gradle@v6
 
-      # The integration tests start PostgreSQL with Testcontainers, on the Docker of the runner
+      # The integration tests start PostgreSQL with Testcontainers, on the Docker of the runner.
+      # --rerun: without it, Gradle reuses a cached result and skips the tests when the code did not change
       - name: Test
-        run: ./gradlew clean test
+        run: ./gradlew clean test --rerun
 
       - name: Upload test reports
         if: failure()
@@ -47,7 +49,7 @@ jobs:
           if-no-files-found: ignore
 
   frontend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
       run:
@@ -80,3 +82,97 @@ jobs:
 
       - name: Test
         run: npm test
+
+  config:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        # Unlike the default shell, this one also fails when the first command of a pipe fails
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Validate the dev Compose setup
+        run: docker compose --env-file .env.example -f docker-compose.yml config --quiet
+
+      - name: Validate the prod Compose setup
+        run: docker compose --env-file .env.prod.example -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+
+      # promtool and amtool ship inside the images, so they run on the versions that docker-compose.yml deploys
+      - name: Read the monitoring image tags
+        run: |
+          docker compose --env-file .env.example -f docker-compose.yml config --format json > compose.json
+          echo "PROMETHEUS_IMAGE=$(jq -er .services.prometheus.image compose.json)" >> "$GITHUB_ENV"
+          echo "ALERTMANAGER_IMAGE=$(jq -er .services.alertmanager.image compose.json)" >> "$GITHUB_ENV"
+
+      # Mounted where the real container has it, because prometheus.yml points to /etc/prometheus/alerts.yml
+      - name: Validate Prometheus config and alert rules
+        run: |
+          docker run --rm -v "$PWD/monitoring/prometheus:/etc/prometheus:ro" \
+            --entrypoint promtool "$PROMETHEUS_IMAGE" check config /etc/prometheus/prometheus.yml
+
+      - name: Validate Alertmanager config
+        run: |
+          docker run --rm -v "$PWD/monitoring/alertmanager:/etc/alertmanager:ro" \
+            --entrypoint amtool "$ALERTMANAGER_IMAGE" check-config /etc/alertmanager/alertmanager.yml
+
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      # Same Node version as frontend/Dockerfile
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # The placeholders of .env.example match the default credentials of the Playwright suites
+      - name: Create .env
+        run: cp .env.example .env
+
+      # Compose also starts app, postgres and kafka, because web depends on them. Monitoring is not needed
+      - name: Build and start the stack
+        run: docker compose up -d --build --wait web
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      # The committed typings must match the API of this job, or the typed contract of the SPA protects nothing
+      - name: OpenAPI contract
+        working-directory: frontend
+        run: |
+          npm run openapi:generate
+          if ! git diff --exit-code -- src/app/core/models/openapi.generated.ts; then
+            echo "::error file=frontend/src/app/core/models/openapi.generated.ts::This file does not match the API. Start the backend, run 'npm run openapi:generate' in frontend/ and commit the result."
+            exit 1
+          fi
+
+      - name: Install Chromium
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      # The suites use their default E2E_BASE_URL, http://localhost:18090: the stack of this job
+      - name: Smoke suite
+        working-directory: frontend
+        run: npm run test:e2e:smoke
+
+      - name: Admin smoke suite
+        working-directory: frontend
+        run: npm run test:e2e:admin-smoke
+
+      - name: Print Compose logs
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Upload Playwright results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-results
+          path: frontend/test-results/
+          if-no-files-found: ignore

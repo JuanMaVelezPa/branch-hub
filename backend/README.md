@@ -201,6 +201,8 @@ From **`backend/`**, with Docker running (Spring context tests use a shared Test
 
 Every distinct test configuration (`@DynamicPropertySource`, `@MockitoBean`, …) is a cached Spring context with its own Hikari pool against the one shared container, so the test `application.properties` caps the pool at 4 connections to stay under PostgreSQL's `max_connections`. Prefer the default configuration when a test does not need its own.
 
+In CI, the `backend` job runs `./gradlew clean test --rerun` on every pull request. `--rerun` matters because the Gradle build cache is on: without it, unchanged code reuses the last result and no test runs. A failed run uploads the reports as the `backend-test-reports` artifact.
+
 Windows: `gradlew.bat`. Optional:
 
 ```bash

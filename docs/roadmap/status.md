@@ -83,7 +83,9 @@ Single code **IAM2** = **wave 2 (v1.2)**: backend admin endpoints **and** Angula
 
 ### Progress note (recent delivery)
 
-- **SPEC 05 — Public demo access** (last done item; live on `https://code-branchhub.jotaeme.dev` since 2026-11-24): a public `APP_ADMIN` demo account seeded from `DEMO_*` env vars; `GET /api/v1/public/demo` (no auth, 404 when off) feeds a "Try the demo" card on the login page (credentials, "Fill in", Swagger and Grafana links); the demo email is exempt from the login lockout; a weekly reset (Saturdays 10:00 `America/Bogota`, configurable) restores 12 sample branches, empties the outbox and repairs the demo user, and seeds a fresh volume at startup; metric `app_demo_resets_total`. Also fixed the login form staying disabled after an invalid email, and the dev proxy now forwards Swagger. See [security §8](../security.md#the-public-demo-account-spec-05) and [backend README](../../backend/README.md#public-demo).
+- **SPEC 06 — Continuous integration** (last done item): GitHub Actions runs `backend`, `frontend`, `config` and `e2e` on every pull request and every push to `main`, and the `main-protection` ruleset requires them. `e2e` starts the stack with Compose, checks the OpenAPI contract and runs both Playwright smoke suites. CodeQL scans Java and TypeScript, and a pushed `vX.Y.Z` tag publishes a GitHub Release from the changelog. First release: `v1.3.0`. See [getting started](../getting-started.md#continuous-integration) and [security §7](../security.md#checks-in-ci-spec-06). **Next: SPEC 07 (version upgrades)**, starting with Spring Boot, because 4.0 support ends on 2026-12-31. Then SPEC 08 (continuous deployment).
+
+- **SPEC 05 — Public demo access** (live on `https://code-branchhub.jotaeme.dev` since 2026-11-24): a public `APP_ADMIN` demo account seeded from `DEMO_*` env vars; `GET /api/v1/public/demo` (no auth, 404 when off) feeds a "Try the demo" card on the login page (credentials, "Fill in", Swagger and Grafana links); the demo email is exempt from the login lockout; a weekly reset (Saturdays 10:00 `America/Bogota`, configurable) restores 12 sample branches, empties the outbox and repairs the demo user, and seeds a fresh volume at startup; metric `app_demo_resets_total`. Also fixed the login form staying disabled after an invalid email, and the dev proxy now forwards Swagger. See [security §8](../security.md#the-public-demo-account-spec-05) and [backend README](../../backend/README.md#public-demo).
 
 - **SPEC 04 — Publish through the shared ingress** (done; server cut over to the prod overlay on a fresh volume, both hostnames live on tunnel `server-tuf`): every host port bound to `127.0.0.1` in the block 18090–18095 (Kafka and blackbox have none); prod overlay with `web` and `grafana` on the external `edge` network, `Secure` refresh cookie, Swagger on, `prometheus` exposed on the private network only, anonymous Viewer Grafana; Nginx forwards the incoming `X-Forwarded-Proto`, proxies `/swagger-ui/` assets and serves only `/actuator/health`; Alertmanager reads the webhook from a file; dev tooling defaults on 18090/18091. Public URLs: `https://code-branchhub.jotaeme.dev` and `https://code-branchhub-grafana.jotaeme.dev`. **Next: SPEC 05 (public demo access)** — done.
 
@@ -145,6 +147,8 @@ Shared loading, shell (account menu, tab title, favicon), footer — see [fronte
 `ng serve` does **not** apply Nginx headers; CSP applies to the **`web`** Docker image and similar deployments.
 
 ## Verification (quick)
+
+CI runs these checks on every pull request, except the screenshots. To run them by hand:
 
 ```bash
 # Backend (from repo root)

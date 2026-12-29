@@ -190,6 +190,12 @@ docker run --rm --network host --ipc=host --user "$(id -u):$(id -g)" -e HOME=/tm
   sh -c "npm run test:e2e:smoke && npm run test:e2e:admin-smoke && npm run test:e2e:screenshots"
 ```
 
+### In CI
+
+On every pull request, the `frontend` job builds the SPA and runs the unit tests on Node 22, the version of the `Dockerfile`. Its summary shows `npm audit --omit=dev`, as information only. The `e2e` job runs both smoke suites against a stack it starts itself. When it fails, it prints the Compose logs and uploads the screenshots, videos and traces as the `playwright-results` artifact.
+
+The jobs run on `ubuntu-24.04`, because Playwright 1.59 does not support Ubuntu 26.04.
+
 ## i18n (EN/ES)
 
 - Runtime i18n is implemented with a lightweight **`I18nService`** (`core/i18n`), **not** `@ngx-translate/core` and **not** Angular compile-time `$localize` / XLF extraction.
@@ -257,6 +263,8 @@ OPENAPI_SPEC_URL=http://localhost:18091/v3/api-docs npm run openapi:generate
 | `src/app/core/api/api-paths.ts` | **`ApiPaths`**: static route strings passed through `apiPath<keyof paths>()` so a typo breaks the TypeScript build if the spec renames a path. |
 
 Services use `apiUrl(API_BASE_URL, ApiPaths.…)` plus the types above so the HTTP contract stays aligned with Spring.
+
+The `e2e` job in CI regenerates this file from the API and fails if it differs from the committed one. To fix it, run `npm run openapi:generate` with the backend up and commit the result.
 
 ## Milestones **F1** & **F2** (see [docs/roadmap/status.md](../docs/roadmap/status.md))
 

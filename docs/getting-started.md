@@ -153,6 +153,38 @@ The opt-in Alertmanager test sends a real alert to your Discord webhook:
 RUN_ALERTMANAGER_TEST=true ./gradlew test --tests AlertmanagerDiscordIntegrationTest
 ```
 
+## Continuous integration
+
+GitHub Actions checks every pull request and every push to `main`. The workflows are in `.github/workflows/`.
+
+| Check | What it does | Required to merge |
+| ----- | ------------ | ----------------- |
+| `backend` | `./gradlew clean test --rerun` on Java 25, with Testcontainers | Yes |
+| `frontend` | `npm ci`, production build and unit tests on Node 22. Shows `npm audit` in the job summary, without failing | Yes |
+| `config` | Validates the dev and prod Compose setups, the Prometheus config with its alert rules, and the Alertmanager config | Yes |
+| `e2e` | Starts the stack with Compose, checks that `openapi.generated.ts` matches the API, and runs both Playwright smoke suites | Yes |
+| `analyze` (CodeQL) | Security scan of the Java and TypeScript code, also every Monday. Results are in the Security tab | No |
+
+The `main-protection` ruleset requires a pull request with the four checks green. The repository admin can bypass it in an emergency. The ruleset knows the checks by job name, so renaming a job means updating the ruleset too.
+
+## Publish a release
+
+1. In a pull request, move the `Unreleased` content of [CHANGELOG.md](../CHANGELOG.md) under a new `## vX.Y.Z` heading, and leave an empty `## Unreleased` on top. Preview the notes from the repository root:
+
+   ```bash
+   .github/scripts/changelog-section.sh vX.Y.Z
+   ```
+
+2. Merge the pull request, then tag the merge commit:
+
+   ```bash
+   git switch main && git pull
+   git tag -a vX.Y.Z -m "vX.Y.Z"
+   git push origin vX.Y.Z
+   ```
+
+The `Release` workflow creates the GitHub Release with that section as its notes. It fails if the tagged commit is not on `main`, or if the changelog has no section for the tag. It does not deploy anything.
+
 ## Server mode: the prod overlay
 
 The server runs one stack, the published one, on the prod overlay (`docker-compose.prod.yml`). It is served at `https://code-branchhub.jotaeme.dev` (SPA, `/api`, Swagger) and `https://code-branchhub-grafana.jotaeme.dev` (Grafana) through the `server-tuf` Cloudflare Tunnel.
