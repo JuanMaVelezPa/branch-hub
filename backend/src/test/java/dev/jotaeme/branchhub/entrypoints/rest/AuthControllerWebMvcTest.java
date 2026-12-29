@@ -118,7 +118,7 @@ class AuthControllerWebMvcTest extends AbstractPostgresIntegrationTest {
     @Test
     void shouldLogoutWithNoContentAndClearRefreshCookie() throws Exception {
         mockMvc.perform(post("/api/v1/auth/logout"))
-                .andExpect(status().isNoContent())
+                .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("REFRESH_TOKEN")))
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("Max-Age=0")));
         verify(refreshTokenUseCase, never()).execute(Mockito.any());

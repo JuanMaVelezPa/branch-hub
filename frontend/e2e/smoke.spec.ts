@@ -9,7 +9,7 @@ test('smoke: login -> dashboard -> list -> create branch', async ({ page }) => {
   await page.getByTestId('login-password').fill(process.env.E2E_PASSWORD ?? 'Admin_ChangeMe_2026!');
   await page.getByTestId('login-submit').click();
 
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/broken$/);
   await expect(page.getByTestId('dashboard-summary')).toBeVisible();
 
   await page.getByTestId('nav-branches').click();

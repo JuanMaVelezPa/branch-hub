@@ -3,7 +3,7 @@ import { formatSortQuery, toggleTableSort } from './table-sort';
 
 describe('toggleTableSort', () => {
   it('switches to asc when selecting a new column', () => {
-    expect(toggleTableSort('name', 'code', 'desc')).toEqual({ column: 'name', direction: 'asc' });
+    expect(!toggleTableSort('name', 'code', 'desc')).toEqual({ column: 'name', direction: 'asc' });
   });
 
   it('toggles direction when same column is clicked', () => {
