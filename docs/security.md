@@ -130,6 +130,15 @@ Aligned with [roadmap/frontend.md](roadmap/frontend.md).
 
 ---
 
+### Checks in CI (SPEC 06)
+
+- **CodeQL** scans our Java and TypeScript code on every pull request, on every push to `main` and every Monday, because new queries can find problems in old code. It is not a required check. Review its findings in the Security tab.
+- **`npm audit --omit=dev`** reports known vulnerabilities in the production npm packages, in the summary of the `frontend` job. It does not block a merge yet; SPEC 07 fixes the current findings first.
+- **Least privilege:** the workflows get a read-only token. Only `analyze` can write security results, and only `release` can write to the repository.
+- **No secrets to steal:** no workflow uses a repository secret, `pull_request_target` or a self-hosted runner, so a pull request from a fork gets neither credentials nor access to the server.
+
+---
+
 ## 8) What is public on the published demo, and why
 
 The server runs the prod overlay behind the `server-tuf` Cloudflare Tunnel. Cloudflare terminates TLS; `cloudflared` reaches containers by name on the external `edge` network. No host port is used for public traffic.

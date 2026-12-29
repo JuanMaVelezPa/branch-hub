@@ -128,10 +128,10 @@ These **do not replace** the versioned waves above; revisit them **between** wav
 
 | Practice | Notes |
 |----------|--------|
-| **CI on every PR** | Run `./gradlew test` and `npm ci && npm run build && npm test` (and smoke E2E when feasible) so changes do not regress silently. |
-| **Dependencies** | Use Dependabot/Renovate or a monthly review — priority: security patches for auth, Spring, Angular. |
-| **API contract** | Keep OpenAPI and generated typings aligned; optional CI step fails if spec and code drift. |
-| **Git tags + changelog** | Tag **`v1.x`** when a wave closes; one-line **CHANGELOG** entry that records what each release contains. |
+| **CI on every PR** | Done in SPEC 06: backend and frontend tests, config validation and smoke E2E are required checks. See [getting started](../getting-started.md#continuous-integration). |
+| **Dependencies** | SPEC 07 upgrades the stack and decides between Dependabot, Renovate or a monthly review — priority: security patches for auth, Spring, Angular. |
+| **API contract** | Keep OpenAPI and generated typings aligned; the `e2e` job in CI fails if spec and code drift. |
+| **Git tags + changelog** | Tag **`v1.x`** when a wave closes; the tag publishes a GitHub Release with that version's **CHANGELOG** section. See [how to publish a release](../getting-started.md#publish-a-release). |
 | **Environments** | Same deploy shape for `dev` / `staging` / `prod`; only config/secrets differ (see root `.env.example`). |
 | **Container bases** | Periodically bump base images (JDK, Node build stage, Nginx) for CVE fixes. |
 | **License** | The project is MIT-licensed ([LICENSE](../../LICENSE)); keep the file and its copyright line. |

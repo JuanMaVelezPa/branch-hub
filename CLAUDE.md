@@ -67,6 +67,14 @@ The SPA uses standalone components, signals for local state and lazy `loadChildr
 - **i18n** uses an in-house `I18nService` with static `en`/`es` dictionaries, not ngx-translate or `$localize`. Add new strings to both locales. Route `data['titleKey']` sets the tab title. Persisted preferences use the `branch-hub.pref.v1` prefix (`core/preferences/preference-keys.ts`, kept in sync with `public/theme-init.js`).
 - **CSP:** `frontend/nginx.conf` sets a strict `script-src 'self'`, so inline scripts are not allowed (the theme bootstrap lives in `public/theme-init.js`). If the browser needs to reach new origins, update `connect-src`. Nginx also proxies `/api`, `/swagger-ui`, `/v3/*` and only `/actuator/health` to the `app` container so the browser stays same-origin; every other `/actuator/*` path returns 404, and `X-Forwarded-Proto` keeps the scheme `cloudflared` sends.
 
+## Continuous integration
+
+- `.github/workflows/ci.yml` runs `backend`, `frontend`, `config` and `e2e` on every pull request and push to `main`. The `main-protection` ruleset requires those four job names: renaming one means updating the ruleset. Do not add path filters, because a skipped required check blocks the merge forever.
+- `codeql.yml` is informative, not required. `release.yml` turns a pushed `vX.Y.Z` tag into a GitHub Release with the notes from `.github/scripts/changelog-section.sh`, so the `## vX.Y.Z` heading in `CHANGELOG.md` must match the tag exactly.
+- Every job runs on `ubuntu-24.04`, not `ubuntu-latest`: Playwright 1.59 does not support 26.04.
+- `backend` needs `--rerun`, because the Gradle build cache would otherwise skip the tests.
+- Never run a second Compose stack from this folder with the committed file on the server: the fixed container names and ports belong to the published demo.
+
 ## Workflow conventions
 
 - Per `docs/roadmap/overview.md`, the user runs git commands themselves. Propose the exact branch/add/commit/push commands (Conventional Commits, e.g. `feat(iam): …` on a `feat/...` branch) instead of running them, unless asked to.

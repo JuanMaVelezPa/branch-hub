@@ -1,5 +1,9 @@
 # Branch Hub
 
+[![CI](https://github.com/JuanMaVelezPa/branch-hub/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JuanMaVelezPa/branch-hub/actions/workflows/ci.yml?query=branch%3Amain)
+[![CodeQL](https://github.com/JuanMaVelezPa/branch-hub/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/JuanMaVelezPa/branch-hub/actions/workflows/codeql.yml?query=branch%3Amain)
+[![Latest release](https://img.shields.io/github/v/release/JuanMaVelezPa/branch-hub)](https://github.com/JuanMaVelezPa/branch-hub/releases/latest)
+
 A full-stack app to manage company branches, built like a production system: Spring Boot 4 + Angular 21, secure by default, observable end to end.
 
 ## Live demo
@@ -26,6 +30,7 @@ Everyone shares the same sample data (12 branches), and it resets every Saturday
 - **Typed contract in the SPA:** TypeScript types are generated from the OpenAPI spec, so a renamed endpoint breaks the frontend build instead of production.
 - **Observable end to end:** structured JSON logs with a transaction id, custom Micrometer metrics, a Grafana dashboard, and Prometheus alerts sent to Discord through Alertmanager.
 - **Tested at every level:** unit and WebMvc tests, Testcontainers integration tests on PostgreSQL, Vitest for the SPA, and Playwright end-to-end smoke tests.
+- **Checked on every pull request:** GitHub Actions runs all of those tests, starts the full stack for the end-to-end suites, and fails if the TypeScript types do not match the API. CodeQL scans the code for security problems.
 
 ## Screenshots
 
@@ -65,7 +70,7 @@ The SPA talks to the API through Nginx on the same origin. The API owns PostgreS
 | Data and messaging | PostgreSQL 18, Flyway, Apache Kafka (transactional outbox) |
 | Observability | Micrometer, Prometheus, Grafana, Alertmanager (Discord), Blackbox exporter, JSON logs |
 | Testing | JUnit 6, Spring MVC slice tests, Testcontainers, Vitest, Playwright |
-| Delivery | Docker, Docker Compose, Nginx |
+| Delivery | Docker, Docker Compose, Nginx, GitHub Actions |
 
 ## Quick start
 
@@ -80,6 +85,7 @@ Then open the SPA at http://127.0.0.1:18090 (API: http://127.0.0.1:18091, Grafan
 
 ```text
 branch-hub/
+├── .github/            # CI, CodeQL and release workflows
 ├── backend/            # Spring Boot API (Gradle), Flyway scripts, tests
 ├── frontend/           # Angular SPA, Nginx config, Playwright e2e
 ├── monitoring/         # Prometheus, Alertmanager, Blackbox, Grafana
