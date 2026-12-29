@@ -130,9 +130,19 @@ Aligned with [roadmap/frontend.md](roadmap/frontend.md).
 
 ---
 
+### CSRF protection of the auth endpoints
+
+CSRF is when another page makes your browser send a request with your cookies, without you knowing. Only the auth endpoints use a cookie (`refresh` and `logout`). Everything else needs a JWT in the `Authorization` header, which a browser never adds by itself.
+
+- **`SameSite=Lax`** on the refresh cookie stops a `POST` from other sites. It does not stop other `jotaeme.dev` subdomains, because they count as the same site.
+- **`Sec-Fetch-Site`** closes that gap. Browsers send this header themselves and a page cannot change it. `POST /api/v1/auth/**` answers 403 unless its value is `same-origin` (`CrossOriginAuthRequestMatcher`).
+- **Without the header, the request passes:** it comes from curl, Postman or another client that is not a browser. A browser that does not send it (Safari before 16.4) still has the `SameSite=Lax` protection.
+- If another endpoint starts to authenticate with a cookie, add it to the matcher.
+
 ### Checks in CI (SPEC 06)
 
 - **CodeQL** scans our Java and TypeScript code on every pull request, on every push to `main` and every Monday, because new queries can find problems in old code. It is not a required check. Review its findings in the Security tab.
+  - On a pull request, CodeQL can leave out problems in lines the pull request does not change. The full list is the one of `main`.
 - **`npm audit --omit=dev`** reports known vulnerabilities in the production npm packages, in the summary of the `frontend` job. It does not block a merge yet; SPEC 07 fixes the current findings first.
 - **Least privilege:** the workflows get a read-only token. Only `analyze` can write security results, and only `release` can write to the repository.
 - **No secrets to steal:** no workflow uses a repository secret, `pull_request_target` or a self-hosted runner, so a pull request from a fork gets neither credentials nor access to the server.

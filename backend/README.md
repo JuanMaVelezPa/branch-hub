@@ -129,7 +129,7 @@ Phase-aligned notes (Problem Details, JWT + refresh cookie, what minification do
 
 Spring does **not** serve the static UI; the **`web`** container (Nginx) does on host port **18090**. The API is also reachable **directly** on host port **18091** (`127.0.0.1` only) for tools.
 
-**Auth:** login sets HttpOnly refresh cookie; access token in response body (SPA keeps it in memory). `POST /api/v1/auth/logout` clears refresh cookie (`204`).
+**Auth:** login sets HttpOnly refresh cookie; access token in response body (SPA keeps it in memory). `POST /api/v1/auth/logout` clears refresh cookie (`204`). A browser request to `POST /api/v1/auth/**` from another origin gets a `403` ([why](../docs/security.md#csrf-protection-of-the-auth-endpoints)).
 
 ### IAM bootstrap (local)
 
