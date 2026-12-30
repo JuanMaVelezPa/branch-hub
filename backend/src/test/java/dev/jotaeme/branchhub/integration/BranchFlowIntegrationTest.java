@@ -1,7 +1,5 @@
 package dev.jotaeme.branchhub.integration;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.jotaeme.branchhub.infrastructure.security.JwtProperties;
 import dev.jotaeme.branchhub.infrastructure.security.JwtTokenService;
 import dev.jotaeme.branchhub.support.AbstractPostgresIntegrationTest;
@@ -16,6 +14,8 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -37,7 +37,8 @@ class BranchFlowIntegrationTest extends AbstractPostgresIntegrationTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    @Autowired
+    private JsonMapper jsonMapper;
 
     @DynamicPropertySource
     static void configureProperties(DynamicPropertyRegistry registry) {
@@ -112,8 +113,8 @@ class BranchFlowIntegrationTest extends AbstractPostgresIntegrationTest {
                 .andExpect(jsonPath("$.code").value("BR100"))
                 .andReturn();
 
-        JsonNode created = objectMapper.readTree(createResult.getResponse().getContentAsString());
-        UUID branchId = UUID.fromString(created.get("id").asText());
+        JsonNode created = jsonMapper.readTree(createResult.getResponse().getContentAsString());
+        UUID branchId = UUID.fromString(created.get("id").asString());
 
         mockMvc.perform(get("/api/v1/branches/" + branchId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))

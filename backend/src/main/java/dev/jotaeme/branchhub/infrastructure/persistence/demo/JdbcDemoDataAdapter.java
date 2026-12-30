@@ -36,17 +36,11 @@ public class JdbcDemoDataAdapter implements DemoDataPort {
         Timestamp now = Timestamp.valueOf(LocalDateTime.now());
         jdbc.batchUpdate(
                 "INSERT INTO branch (id, code, name, city, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                branches,
-                branches.size(),
-                (ps, branch) -> {
-                    ps.setObject(1, UUID.randomUUID());
-                    ps.setString(2, branch.code());
-                    ps.setString(3, branch.name());
-                    ps.setString(4, branch.city());
-                    ps.setBoolean(5, branch.active());
-                    ps.setTimestamp(6, now);
-                    ps.setTimestamp(7, now);
-                });
+                branches.stream()
+                        .map(branch -> new Object[] {
+                                UUID.randomUUID(), branch.code(), branch.name(), branch.city(), branch.active(), now, now
+                        })
+                        .toList());
     }
 
     @Override

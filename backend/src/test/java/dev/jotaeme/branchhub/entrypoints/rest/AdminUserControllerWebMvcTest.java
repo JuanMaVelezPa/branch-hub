@@ -132,7 +132,7 @@ class AdminUserControllerWebMvcTest extends AbstractPostgresIntegrationTest {
                         .content("""
                                 {"enabled":false}
                                 """))
-                .andExpect(status().isUnprocessableEntity());
+                .andExpect(status().isUnprocessableContent());
     }
 
     @Test

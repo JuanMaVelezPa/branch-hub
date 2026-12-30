@@ -1,4 +1,4 @@
-FROM gradle:9.1.0-jdk25 AS build
+FROM gradle:9.9.4-jdk25 AS build
 WORKDIR /app
 COPY build.gradle settings.gradle gradlew gradlew.bat ./
 COPY gradle gradle

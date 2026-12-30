@@ -101,7 +101,7 @@ class LoginLockoutIntegrationTest extends AbstractPostgresIntegrationTest {
                             .content("""
                                     {"username":"admin","password":"wrong"}
                                     """))
-                    .andExpect(status().isUnprocessableEntity());
+                    .andExpect(status().isUnprocessableContent());
         }
 
         mockMvc.perform(post("/api/v1/auth/login")
@@ -109,7 +109,7 @@ class LoginLockoutIntegrationTest extends AbstractPostgresIntegrationTest {
                         .content("""
                                 {"username":"admin","password":"admin123"}
                                 """))
-                .andExpect(status().isUnprocessableEntity());
+                .andExpect(status().isUnprocessableContent());
 
         Integer failed = jdbcTemplate.queryForObject(
                 "SELECT failed_login_count FROM iam_user WHERE LOWER(email) = LOWER(?)",

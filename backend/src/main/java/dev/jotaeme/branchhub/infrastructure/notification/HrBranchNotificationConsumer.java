@@ -1,6 +1,5 @@
 package dev.jotaeme.branchhub.infrastructure.notification;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.jotaeme.branchhub.application.notification.model.BranchCreatedNotificationEvent;
 import dev.jotaeme.branchhub.infrastructure.observability.AppMetrics;
 import dev.jotaeme.branchhub.infrastructure.persistence.ProcessedEventJpaEntity;
@@ -19,6 +18,7 @@ import org.springframework.kafka.support.KafkaHeaders;
 import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -28,20 +28,20 @@ import java.util.UUID;
 public class HrBranchNotificationConsumer {
     private static final Logger logger = LoggerFactory.getLogger(HrBranchNotificationConsumer.class);
 
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
     private final HrEmailService hrEmailService;
     private final SpringDataProcessedEventRepository processedEventRepository;
     private final AppMetrics appMetrics;
     private final Counter failedNotificationsCounter;
 
     public HrBranchNotificationConsumer(
-            ObjectMapper objectMapper,
+            JsonMapper jsonMapper,
             HrEmailService hrEmailService,
             SpringDataProcessedEventRepository processedEventRepository,
             AppMetrics appMetrics,
             MeterRegistry meterRegistry
     ) {
-        this.objectMapper = objectMapper;
+        this.jsonMapper = jsonMapper;
         this.hrEmailService = hrEmailService;
         this.processedEventRepository = processedEventRepository;
         this.appMetrics = appMetrics;
@@ -69,7 +69,7 @@ public class HrBranchNotificationConsumer {
             @Header(value = "x-transaction-id", required = false) String transactionId,
             @Header(value = KafkaHeaders.RECEIVED_TOPIC, required = false) String topic
     ) throws Exception {
-        BranchCreatedNotificationEvent event = objectMapper.readValue(payload, BranchCreatedNotificationEvent.class);
+        BranchCreatedNotificationEvent event = jsonMapper.readValue(payload, BranchCreatedNotificationEvent.class);
         UUID eventId = event.eventId();
         MDC.put("transactionId", transactionId != null ? transactionId : eventId.toString());
         MDC.put("eventType", "BRANCH_CREATED");

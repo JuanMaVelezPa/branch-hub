@@ -1,6 +1,5 @@
 package dev.jotaeme.branchhub.infrastructure.notification;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.jotaeme.branchhub.application.notification.model.BranchCreatedNotificationEvent;
 import dev.jotaeme.branchhub.infrastructure.observability.AppMetrics;
 import dev.jotaeme.branchhub.infrastructure.persistence.ProcessedEventJpaEntity;
@@ -9,6 +8,7 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -20,13 +20,13 @@ class HrBranchNotificationConsumerTest {
 
     @Test
     void shouldSendEmailAndStoreProcessedEventWhenMessageIsNew() throws Exception {
-        ObjectMapper objectMapper = Mockito.mock(ObjectMapper.class);
+        JsonMapper jsonMapper = Mockito.mock(JsonMapper.class);
         HrEmailService hrEmailService = Mockito.mock(HrEmailService.class);
         SpringDataProcessedEventRepository processedEventRepository = Mockito.mock(SpringDataProcessedEventRepository.class);
         AppMetrics appMetrics = Mockito.mock(AppMetrics.class);
         SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
         HrBranchNotificationConsumer consumer = new HrBranchNotificationConsumer(
-                objectMapper,
+                jsonMapper,
                 hrEmailService,
                 processedEventRepository,
                 appMetrics,
@@ -34,7 +34,7 @@ class HrBranchNotificationConsumerTest {
         );
 
         BranchCreatedNotificationEvent event = event(UUID.randomUUID());
-        Mockito.when(objectMapper.readValue(Mockito.anyString(), Mockito.eq(BranchCreatedNotificationEvent.class)))
+        Mockito.when(jsonMapper.readValue(Mockito.anyString(), Mockito.eq(BranchCreatedNotificationEvent.class)))
                 .thenReturn(event);
         Mockito.when(processedEventRepository.existsById(event.eventId())).thenReturn(false);
 
@@ -49,13 +49,13 @@ class HrBranchNotificationConsumerTest {
 
     @Test
     void shouldSkipDuplicateEventWithoutSendingEmail() throws Exception {
-        ObjectMapper objectMapper = Mockito.mock(ObjectMapper.class);
+        JsonMapper jsonMapper = Mockito.mock(JsonMapper.class);
         HrEmailService hrEmailService = Mockito.mock(HrEmailService.class);
         SpringDataProcessedEventRepository processedEventRepository = Mockito.mock(SpringDataProcessedEventRepository.class);
         AppMetrics appMetrics = Mockito.mock(AppMetrics.class);
         SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
         HrBranchNotificationConsumer consumer = new HrBranchNotificationConsumer(
-                objectMapper,
+                jsonMapper,
                 hrEmailService,
                 processedEventRepository,
                 appMetrics,
@@ -63,7 +63,7 @@ class HrBranchNotificationConsumerTest {
         );
 
         BranchCreatedNotificationEvent event = event(UUID.randomUUID());
-        Mockito.when(objectMapper.readValue(Mockito.anyString(), Mockito.eq(BranchCreatedNotificationEvent.class)))
+        Mockito.when(jsonMapper.readValue(Mockito.anyString(), Mockito.eq(BranchCreatedNotificationEvent.class)))
                 .thenReturn(event);
         Mockito.when(processedEventRepository.existsById(event.eventId())).thenReturn(true);
 
@@ -75,13 +75,13 @@ class HrBranchNotificationConsumerTest {
 
     @Test
     void shouldIncreaseFailedNotificationsMetricWhenMessageGoesToDlt() {
-        ObjectMapper objectMapper = Mockito.mock(ObjectMapper.class);
+        JsonMapper jsonMapper = Mockito.mock(JsonMapper.class);
         HrEmailService hrEmailService = Mockito.mock(HrEmailService.class);
         SpringDataProcessedEventRepository processedEventRepository = Mockito.mock(SpringDataProcessedEventRepository.class);
         AppMetrics appMetrics = Mockito.mock(AppMetrics.class);
         SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
         HrBranchNotificationConsumer consumer = new HrBranchNotificationConsumer(
-                objectMapper,
+                jsonMapper,
                 hrEmailService,
                 processedEventRepository,
                 appMetrics,
