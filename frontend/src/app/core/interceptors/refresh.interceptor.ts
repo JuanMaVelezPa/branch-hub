@@ -1,42 +1,23 @@
-import { HttpBackend, HttpClient, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, firstValueFrom, from, switchMap, throwError } from 'rxjs';
-import { ApiPaths } from '../api/api-paths';
+import { catchError, from, switchMap, throwError } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
-import { API_BASE_URL } from '../config/api-base-url.token';
-import type { LoginResponse } from '../models/api-types';
-import { apiUrl } from '../util/api-url';
+import { SessionRefreshService } from '../auth/session-refresh.service';
 
 /** Prevents infinite refresh → retry → 401 → refresh loops on a single logical request. */
 const RETRY_AFTER_REFRESH_HEADER = 'X-Retry-After-Refresh';
 
-let refreshInFlight: Promise<string> | null = null;
-
-function refreshAccessToken(rawHttp: HttpClient, url: string, auth: AuthService): Promise<string> {
-  if (!refreshInFlight) {
-    refreshInFlight = firstValueFrom(
-      rawHttp.post<LoginResponse>(url, {}, { withCredentials: true }),
-    )
-      .then((res) => {
-        if (!res.token) {
-          throw new Error('Refresh response missing token');
-        }
-        auth.token.set(res.token);
-        return res.token;
-      })
-      .finally(() => {
-        refreshInFlight = null;
-      });
-  }
-  return refreshInFlight;
-}
-
 /**
- * On 401, attempts one cookie-based refresh (`POST /auth/refresh`) and retries the request with the new access token.
- * Uses `HttpBackend` so the refresh call does not recurse through interceptors.
+ * On 401, attempts one cookie-based refresh and retries the request with the new access token.
+ * Only a 401 on the refresh itself ends the session: the original 401 then reaches
+ * {@link authErrorInterceptor}. Any other refresh failure (429, 5xx, no network) replaces it, so
+ * the request fails but the user stays signed in.
  * Runs **before** {@link authErrorInterceptor} in the response chain (see `app.config` interceptor order).
  */
 export const refreshInterceptor: HttpInterceptorFn = (req, next) => {
+  const auth = inject(AuthService);
+  const sessionRefresh = inject(SessionRefreshService);
+
   return next(req).pipe(
     catchError((err: unknown) => {
       if (!(err instanceof HttpErrorResponse) || err.status !== 401) {
@@ -45,20 +26,16 @@ export const refreshInterceptor: HttpInterceptorFn = (req, next) => {
       if (req.url.includes('/auth/login') || req.url.includes('/auth/refresh')) {
         return throwError(() => err);
       }
-      if (req.headers.has(RETRY_AFTER_REFRESH_HEADER)) {
+      if (req.headers.has(RETRY_AFTER_REFRESH_HEADER) || auth.token() == null) {
         return throwError(() => err);
       }
 
-      const auth = inject(AuthService);
-      if (auth.token() == null) {
-        return throwError(() => err);
-      }
-
-      const backend = inject(HttpBackend);
-      const rawHttp = new HttpClient(backend);
-      const refreshUrl = apiUrl(inject(API_BASE_URL), ApiPaths.authRefresh);
-
-      return from(refreshAccessToken(rawHttp, refreshUrl, auth)).pipe(
+      return from(sessionRefresh.refresh()).pipe(
+        // Before the retry, so an error of the retried request is reported as it is.
+        catchError((refreshErr: unknown) => {
+          const sessionEnded = refreshErr instanceof HttpErrorResponse && refreshErr.status === 401;
+          return throwError(() => (sessionEnded ? err : refreshErr));
+        }),
         switchMap((token) =>
           next(
             req.clone({
@@ -69,7 +46,6 @@ export const refreshInterceptor: HttpInterceptorFn = (req, next) => {
             }),
           ),
         ),
-        catchError(() => throwError(() => err)),
       );
     }),
   );

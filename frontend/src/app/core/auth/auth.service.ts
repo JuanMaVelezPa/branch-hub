@@ -5,14 +5,22 @@ import { Observable, tap } from 'rxjs';
 import { ApiPaths } from '../api/api-paths';
 import { API_BASE_URL } from '../config/api-base-url.token';
 import type { LoginRequest, LoginResponse, MeProfile } from '../models/api-types';
+import { LocalPreferenceStore } from '../preferences/local-preference-store';
 import { apiUrl } from '../util/api-url';
 import { tryParseJwtPayload } from '../util/jwt';
+
+/**
+ * Says that a session may exist, because the refresh cookie is HttpOnly and the SPA cannot see it.
+ * Without it, every anonymous visit would send a renewal that fails. It holds no token.
+ */
+export const SESSION_HINT_KEY = 'branch-hub.session.v1';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly apiBaseUrl = inject(API_BASE_URL);
   private readonly queryClient = inject(QueryClient);
+  private readonly storage = inject(LocalPreferenceStore);
 
   readonly token = signal<string | null>(null);
   /** Display name from last successful login (memory only; refreshed with access token lifecycle). */
@@ -28,6 +36,7 @@ export class AuthService {
           this.queryClient.removeQueries({ queryKey: ['me'] });
           this.token.set(res.token);
           this.username.set(username);
+          this.storage.setString(SESSION_HINT_KEY, '1');
         }),
       );
   }
@@ -42,6 +51,12 @@ export class AuthService {
     this.queryClient.removeQueries({ queryKey: ['me'] });
     this.token.set(null);
     this.username.set(null);
+    this.storage.remove(SESSION_HINT_KEY);
+  }
+
+  /** Whether a renewal is worth trying when the app starts. */
+  mayHaveSession(): boolean {
+    return this.storage.getString(SESSION_HINT_KEY) === '1';
   }
 
   getMyProfile(): Observable<MeProfile> {

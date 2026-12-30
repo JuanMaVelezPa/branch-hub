@@ -12,9 +12,22 @@ test('smoke: login -> dashboard -> list -> create branch', async ({ page }) => {
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByTestId('dashboard-summary')).toBeVisible();
 
+  // The access token only lives in memory, so a reload has to restore the session.
+  await page.reload();
+  await expect(page.getByTestId('dashboard-summary')).toBeVisible();
+  await expect(page).toHaveURL(/\/dashboard$/);
+
   await page.getByTestId('nav-branches').click();
   await expect(page).toHaveURL(/\/branches$/);
   await expect(page.getByRole('heading', { name: /branches/i })).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByTestId('branch-add')).toBeVisible();
+  await expect(page).toHaveURL(/\/branches$/);
+  await expect(page.getByTestId('account-menu-trigger')).toHaveAttribute(
+    'title',
+    process.env.E2E_USER ?? 'admin@example.com',
+  );
 
   await page.getByTestId('branch-add').click();
   await expect(page).toHaveURL(/\/branches\/new$/);
@@ -42,4 +55,19 @@ test('smoke: login -> dashboard -> list -> create branch', async ({ page }) => {
   await expect(page.getByTestId('branch-detail-deactivate-confirm')).toBeVisible();
   await page.getByTestId('branch-detail-deactivate-confirm').click();
   await expect(page.getByTestId('branch-detail-deactivate')).toHaveCount(0);
+});
+
+test('smoke: a visitor who never logged in sends no renewal', async ({ page }) => {
+  const renewals: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/auth/refresh')) {
+      renewals.push(request.url());
+    }
+  });
+
+  await page.goto('/branches');
+
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByTestId('login-submit')).toBeVisible();
+  expect(renewals).toEqual([]);
 });
