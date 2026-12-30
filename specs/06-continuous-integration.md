@@ -1,6 +1,6 @@
 # SPEC 06 — Continuous integration with GitHub Actions
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 02, SPEC 04
 > **Related:** SPEC 07 (stack version upgrades, planned), SPEC 08 (continuous deployment, planned)
 > **Date:** 2026-12-29
@@ -127,22 +127,22 @@ Steps marked *(owner)* are run by the owner. Claude proposes the exact commands.
 
 ## Acceptance criteria
 
-- [ ] A pull request to `main` runs `backend`, `frontend`, `config` and `e2e`, and all four pass.
-- [ ] A push to `main` runs the same four jobs.
-- [ ] The `backend` job runs the Testcontainers integration tests, not only unit tests.
-- [ ] A pull request with a failing backend or frontend test shows a red check.
-- [ ] Editing `openapi.generated.ts` by hand makes `e2e` fail with a message that names `npm run openapi:generate`.
-- [ ] Both Playwright smoke suites run in `e2e` against the stack started in that job, never against `code-branchhub.jotaeme.dev`.
-- [ ] A failed `e2e` run has the Compose logs in its output and the Playwright results as an artifact.
-- [ ] The `frontend` job summary shows the `npm audit` report, and the job passes even with vulnerabilities.
-- [ ] CodeQL reports results for `java-kotlin` and `javascript-typescript` in the Security tab.
-- [ ] A new push to an open pull request cancels its previous `CI` run.
-- [ ] A pull request with a red required check cannot be merged without the admin bypass.
-- [ ] A force push to `main` is rejected for anyone without the bypass.
-- [ ] Pushing the tag `v1.3.0` creates a GitHub Release whose notes equal the `## v1.3.0` section of `CHANGELOG.md`.
-- [ ] `changelog-section.sh` exits with an error for a version that has no section.
-- [ ] `README.md` shows the CI, CodeQL and release badges, and each one links to its page.
-- [ ] The workflows use no repository secret, no `pull_request_target` and no self-hosted runner.
+- [x] A pull request to `main` runs `backend`, `frontend`, `config` and `e2e`, and all four pass.
+- [x] A push to `main` runs the same four jobs.
+- [x] The `backend` job runs the Testcontainers integration tests, not only unit tests.
+- [x] A pull request with a failing backend or frontend test shows a red check.
+- [x] Editing `openapi.generated.ts` by hand makes `e2e` fail with a message that names `npm run openapi:generate`.
+- [x] Both Playwright smoke suites run in `e2e` against the stack started in that job, never against `code-branchhub.jotaeme.dev`.
+- [x] A failed `e2e` run has the Compose logs in its output and the Playwright results as an artifact.
+- [x] The `frontend` job summary shows the `npm audit` report, and the job passes even with vulnerabilities.
+- [x] CodeQL reports results for `java-kotlin` and `javascript-typescript` in the Security tab.
+- [x] A new push to an open pull request cancels its previous `CI` run.
+- [x] A pull request with a red required check cannot be merged without the admin bypass.
+- [x] A force push to `main` is rejected for anyone without the bypass. Checked in the ruleset only: the owner has the bypass, so it was not tried with a push.
+- [x] Pushing the tag `v1.3.0` creates a GitHub Release whose notes equal the `## v1.3.0` section of `CHANGELOG.md`.
+- [x] `changelog-section.sh` exits with an error for a version that has no section.
+- [x] `README.md` shows the CI, CodeQL and release badges, and each one links to its page.
+- [x] The workflows use no repository secret, no `pull_request_target` and no self-hosted runner.
 
 ## Decisions taken and discarded
 
