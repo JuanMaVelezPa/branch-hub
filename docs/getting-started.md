@@ -168,6 +168,8 @@ E2E_PASSWORD='<your APP_SUPER_ADMIN_PASSWORD>' npm run test:e2e:smoke
 E2E_PASSWORD='<your APP_SUPER_ADMIN_PASSWORD>' npm run test:e2e:admin-smoke
 ```
 
+nginx limits logins to 10 per minute, with a burst of 5. If you repeat the suites quickly and a login fails with "Too many requests", wait a minute.
+
 The opt-in Alertmanager test sends a real alert to your Discord webhook:
 
 ```bash
@@ -183,7 +185,7 @@ GitHub Actions checks every pull request and every push to `main`. The workflows
 | `backend` | `./gradlew clean test --rerun` on Java 25, with Testcontainers | Yes |
 | `frontend` | `npm ci`, production build and unit tests on Node 26. Fails on high and critical vulnerabilities in production packages, and shows the full `npm audit` report in the job summary | Yes |
 | `config` | Validates the dev and prod Compose setups, the Prometheus config with its alert rules, and the Alertmanager config | Yes |
-| `e2e` | Starts the stack with Compose, checks that `openapi.generated.ts` matches the API, and runs both Playwright smoke suites | Yes |
+| `e2e` | Starts the stack with Compose, checks that `openapi.generated.ts` matches the API, runs both Playwright smoke suites, and checks the login limit and the security headers of nginx | Yes |
 | `analyze` (CodeQL) | Security scan of the Java and TypeScript code, also every Monday. Results are in the Security tab | No |
 
 The `main-protection` ruleset requires a pull request with the four checks green. The repository admin can bypass it in an emergency. The ruleset knows the checks by job name, so renaming a job means updating the ruleset too.
@@ -241,6 +243,7 @@ docker compose up -d --build --wait
 
 - The demo runs from the same checkout used for development. `docker compose up --build` publishes whatever is checked out, so run it only from a clean `main`.
 - Compose does not notice changes inside the mounted files of `monitoring/`. If the pull changed any, also run `docker compose restart prometheus alertmanager blackbox grafana`.
+- **For `v1.4.0`:** first set `JWT_EXPIRATION_SECONDS=900` in the server's `.env`. An old `3600` there wins over the new default.
 - Then check both public hostnames.
 
 To go back to an earlier release, check out its tag and build again. This does not undo database migrations, and versions before `v1.3.1` use the old PostgreSQL 18 volume:
@@ -249,6 +252,8 @@ To go back to an earlier release, check out its tag and build again. This does n
 git switch --detach vX.Y.Z
 docker compose up -d --build --wait
 ```
+
+Versions before `v1.4.0` run on the newer schema, because Flyway ignores the migrations it does not know and `V2` only adds tables. Set `JWT_EXPIRATION_SECONDS=3600` in `.env` for them. Everyone logs in again.
 
 ## Next steps
 

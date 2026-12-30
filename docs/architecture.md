@@ -39,7 +39,7 @@ flowchart LR
     grafana -- "queries" --> prometheus
 ```
 
-- **`web`** serves the SPA and proxies `/api`, `/swagger-ui`, `/v3/*` and `/actuator/health` to `app`, so the browser stays same-origin. Other `/actuator/*` paths return 404. Its CSP allows only `script-src 'self'`.
+- **`web`** serves the SPA and proxies `/api`, `/swagger-ui`, `/v3/*` and `/actuator/health` to `app`, so the browser stays same-origin. Other `/actuator/*` paths return 404. Its CSP allows only `script-src 'self'`. It also limits the requests of each visitor to `/api`.
 - **`app`** is the only service that talks to PostgreSQL and Kafka. It is also reachable directly on its own host port (`127.0.0.1:18091`) for tools such as Postman and Swagger UI. On the server only `web` and `grafana` join the `edge` network that `cloudflared` uses; see [getting-started.md](getting-started.md#server-mode-the-prod-overlay).
 - **Prometheus** scrapes the API job `branch-hub-api` (`app:8080`) and uses the Blackbox exporter to probe Grafana, Kafka and PostgreSQL. The rules in group `branch-hub-alerts` go to Alertmanager, which posts to Discord.
 - **Grafana** ships a provisioned dashboard, `branch-hub-observability`, built on the custom `app_*` metrics.
@@ -123,13 +123,13 @@ Defaults: `page=0`, `size=10`, maximum `size=100`, `sort=property,asc|desc` with
 
 ## Errors
 
-Handled errors are RFC 7807 Problem Details: `type`, `title`, `status`, `detail`, `instance`, `timestamp`, and an optional `errors` list for validation failures. `GlobalExceptionHandler` builds them for controller errors, and `SecurityConfig` builds the same shape for 401 and 403 responses. Both write `timestamp` as an ISO-8601 string. The `type` is `https://api.branch-hub/errors/{status}`.
+Handled errors are RFC 7807 Problem Details: `type`, `title`, `status`, `detail`, `instance`, `timestamp`, and an optional `errors` list for validation failures. `GlobalExceptionHandler` builds them for controller errors, and `SecurityConfig` builds the same shape for 401 and 403 responses. Both write `timestamp` as an ISO-8601 string. nginx writes the 429 in the same shape, without `instance`. The `type` is `https://api.branch-hub/errors/{status}`.
 
 ## Authentication and access
 
-- **Login** (`POST /api/v1/auth/login`) returns a short-lived access JWT in the response body and sets an HttpOnly refresh cookie. The SPA keeps the access token only in memory.
-- **Refresh and logout** (`POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`) act on the refresh cookie. A browser can call the auth endpoints only from the same origin; from any other it gets a 403 (see [CSRF protection](security.md#csrf-protection-of-the-auth-endpoints)).
-- **In the SPA**, HTTP interceptors run in a fixed order: `apiInterceptor` → `authErrorInterceptor` → `refreshInterceptor`. On a 401, `refreshInterceptor` refreshes through the cookie and retries the request once.
+- **Login** (`POST /api/v1/auth/login`) returns a 15-minute access JWT in the response body, opens a session in PostgreSQL and sets an HttpOnly refresh cookie. The SPA keeps the access token only in memory.
+- **Refresh and logout** (`POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`) act on the refresh cookie. Each refresh token works once, and logout revokes the session (see [Login sessions](security.md#login-sessions-spec-08)). A browser can call the auth endpoints only from the same origin; from any other it gets a 403 (see [CSRF protection](security.md#csrf-protection-of-the-auth-endpoints)).
+- **In the SPA**, HTTP interceptors run in a fixed order: `apiInterceptor` → `authErrorInterceptor` → `refreshInterceptor`. On a 401, `refreshInterceptor` refreshes through the cookie and retries the request once. Only a 401 on that refresh ends the session. After a page reload, the SPA renews the session before the first route.
 - **Roles:**
 
   | Route | Access |
@@ -141,6 +141,7 @@ Handled errors are RFC 7807 Problem Details: `type`, `title`, `status`, `detail`
 
 - **Bootstrap:** on startup the API creates the roles and a `SUPER_ADMIN` from `APP_SUPER_ADMIN_EMAIL` and `APP_SUPER_ADMIN_PASSWORD` if no account with that email exists.
 - **Lockout:** repeated failed logins lock the account for a configurable time.
+- **Rate limits:** nginx answers `429` to an IP that sends too many requests, before they reach the API (see [Rate limits](security.md#rate-limits-spec-08)).
 
 More detail: [security.md](security.md).
 

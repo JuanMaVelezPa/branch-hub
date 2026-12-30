@@ -4,6 +4,26 @@ All notable changes to Branch Hub are documented here. Version labels **`v1.x`**
 
 ## Unreleased
 
+## v1.4.0
+
+**Refresh token rotation and rate limits (SPEC 08).** The first part of IAM3. **Everyone must log in again after the deploy.** No path, request or `200` body of the API changes.
+
+- **Sessions on the server:** each login opens a session in PostgreSQL that lasts at most 30 days (migration `V2__refresh_sessions.sql`).
+  - A refresh token works once, and only its hash is stored. If a used one comes back after a 10-second margin, that session closes.
+  - Logout revokes the session. Before, it only deleted the cookie of that browser, and a copied token kept working for 14 days.
+  - A disabled account can no longer renew its session.
+- **The access token lasts 15 minutes** instead of one hour.
+- **SPA:**
+  - Reloading the page keeps you logged in, on the same page.
+  - A `429`, a server error or a network failure while renewing no longer logs you out.
+  - A request that fails after a renewal shows its own error, not "session expired".
+- **Rate limits per IP in nginx:** 10 logins per minute, 30 renewals or logouts per minute, and 10 requests per second for the rest of the API, each with a burst. Over the limit, the answer is a `429` Problem Details with `Retry-After`, and the SPA shows a translated message.
+- **Security fix:** the SPA now gets the CSP, `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy`. They were configured, but nginx only sent them with the API and Swagger.
+- **Metric:** `app_auth_refresh_total{outcome, reason}`.
+- **CI:** `e2e` checks the login limit and the security headers, and the Playwright suites fail on a CSP violation.
+- **Action needed for an existing stack:** set `JWT_EXPIRATION_SECONDS=900` in `.env`. An old `3600` there wins over the new default.
+- **Docs:** [login sessions](https://github.com/JuanMaVelezPa/branch-hub/blob/v1.4.0/docs/security.md#login-sessions-spec-08) and [rate limits](https://github.com/JuanMaVelezPa/branch-hub/blob/v1.4.0/docs/security.md#rate-limits-spec-08).
+
 ## v1.3.1
 
 **Stack version upgrades (SPEC 07).** No new features. One API response changes: see **API** below.

@@ -4,7 +4,7 @@
 
 **Implementation order:** use [**evolution.md**](evolution.md) — IAM work is split across **v1.1–v1.7** waves; this file is the **design reference**, not the schedule by itself.
 
-**Current baseline (this repo):** JWT access token + HttpOnly refresh cookie; **PostgreSQL-backed** users and roles (`iam_user`, `iam_role`, Flyway **V3**); `UserDetailsService` is **`DbUserDetailsService`**; JWT **`sub`** is the user UUID; branch APIs require **`SUPER_ADMIN` or `APP_ADMIN`**; **`/api/v1/admin/**`** is **`SUPER_ADMIN` only**. See `SecurityConfig`, `AuthController`, `backend/README.md` (security matrix), [security.md](../security.md).
+**Current baseline (this repo):** JWT access token + single-use refresh token in an HttpOnly cookie, with sessions in PostgreSQL (`iam_refresh_session`, `iam_refresh_token`); **PostgreSQL-backed** users and roles (`iam_user`, `iam_role`, Flyway **V3**); `UserDetailsService` is **`DbUserDetailsService`**; JWT **`sub`** is the user UUID; branch APIs require **`SUPER_ADMIN` or `APP_ADMIN`**; **`/api/v1/admin/**`** is **`SUPER_ADMIN` only**. See `SecurityConfig`, `AuthController`, `backend/README.md` (security matrix), [security.md](../security.md).
 
 **Implementation snapshot vs waves:** the design codes **IAM1–IAM6** are still the long-term map, but several slices landed **ahead of the original wave order** (e.g. admin UI + **F3** query cache while IAM1 was still being finalized). Authoritative checklist: [status.md — IAM implementation and gaps](status.md#iam-implementation-and-gaps-this-repo).
 
@@ -55,7 +55,7 @@ Aligned with [status.md](status.md): implement in vertical slices (DB + API + te
 |------|--------|----------|
 | **IAM1** | **Persistence & login** | Flyway: `users` per **§1.1** (email/phone/OAuth fields, optional `handle`), `roles`, `user_roles`, optional `applications` / `user_application_roles`. **Shared password policy** (§2.1). Bcrypt storage. **Failed-login counters** + **lockout** (per **account id** and/or **identifier + IP** window). Replace `InMemoryUserDetailsManager` with **DB-backed** `UserDetailsService`. JWT: **`sub` = user id** + **roles** (+ `aud` / `app_id` if multi-app). Seed **SUPER_ADMIN** (email from env). |
 | **IAM2** | **Admin platform (API + SPA)** | REST under `/api/v1/admin/...`: users, roles, optional **audit read**; Spring Security + **`@PreAuthorize`** where useful; **audit** table for IAM mutations; **password policy** on admin create. **Angular `/admin`**: role guards, users/roles/audit screens, OpenAPI typings. *Legacy note:* older drafts split this into “IAM2 backend” + “IAM3 frontend”; this repo uses **one code IAM2** for **v1.2**. Extended login (phone/Google/register) stays **IAM4**-heavy. |
-| **IAM3** | **Hardening & trust operations** | Refresh token **rotation**; **session / device list** + revoke others; **rate limits** on login, register, OTP endpoints; **TOTP MFA** for **SUPER_ADMIN** / optional **APP_ADMIN**; **security notification emails** (new login, password change); CSP follow-ups. See **§2.2 (P2)**. *Legacy:* older drafts called this **IAM4**. |
+| **IAM3** | **Hardening & trust operations** | Refresh token **rotation**; **session / device list** + revoke others; **rate limits** on login, register, OTP endpoints; **TOTP MFA** for **SUPER_ADMIN** / optional **APP_ADMIN**; **security notification emails** (new login, password change); CSP follow-ups. **Done in `v1.4.0` (SPEC 08):** rotation, revocable sessions, and limits per IP on login, refresh and the rest of the API. See **§2.2 (P2)**. *Legacy:* older drafts called this **IAM4**. |
 | **IAM4** | **Recovery & alternate sign-in** | **Forgot password** + **OTP-backed reset** (email → SMS). **Google** (OAuth2 / OIDC). **Phone** verified + SMS OTP login path. See §2.1. *Legacy:* older drafts called this **IAM5**. |
 | **IAM5** (optional) | **Account lifecycle & step-up** | **Mandatory verification** UX (block or limit until email/phone verified — align §1.1); **step-up re-auth** (password / OTP / MFA) for change email, change phone, **delete account**; **export my data** + **delete account** (GDPR-style); **consent / ToS version** stored at signup; **CAPTCHA** on hot endpoints when abuse appears. See **§2.2 (P3)**. *Legacy:* older drafts called this **IAM6**. |
 | **IAM6** (optional) | **Advanced credentials & integrations** | **Passkeys / WebAuthn** (passwordless, phishing-resistant); **API keys** or OAuth2 client credentials for **machine-to-machine** (only if integrations need them). See **§2.2 (P4–P5)**. *Legacy:* older drafts called this **IAM7**. |
@@ -114,9 +114,9 @@ Order below is **recommended execution priority** after the core path **IAM1 →
 | Priority | Topic | Goal | Typical phase |
 |----------|--------|------|----------------|
 | **P1** | **Verification-first access** | Restrict features until **email and/or phone** is verified (§1.1); clear UX for “resend verification”. | **IAM1 / IAM2** (rules + admin/shell UI); tighten defaults in **IAM5** if deferred. |
-| **P1** | **Rate limiting on auth surfaces** | Throttle **login**, **register**, **forgot-password**, **OTP send** per IP / identifier to slow abuse. | **IAM3** (infra: gateway or Spring filters + Redis or bucket store). |
+| **P1** | **Rate limiting on auth surfaces** | Throttle **login**, **register**, **forgot-password**, **OTP send** per IP / identifier to slow abuse. | **IAM3** — login **done** in nginx, per IP (SPEC 08); add each new endpoint when it exists. |
 | **P2** | **Security notification emails** | Notify on **new device / new location login**, **password changed**, optional **MFA enabled**. | **IAM3** (templates + async mail). |
-| **P2** | **Session & device management** | List refresh sessions / devices; **logout others**; show last activity. | **IAM3** (persist refresh/session metadata). |
+| **P2** | **Session & device management** | List refresh sessions / devices; **logout others**; show last activity. | **IAM3** — sessions are stored and revocable (SPEC 08); the list and "log out others" are pending. |
 | **P2** | **TOTP MFA** | Authenticator app for **SUPER_ADMIN** (required in prod) and optional for users. | **IAM3** (secrets encrypted at rest). |
 | **P2** | **Step-up authentication** | Require recent **password**, **OTP**, or **MFA** before **change email**, **change phone**, **delete account**, sensitive settings. | **IAM5** (policy + endpoints). |
 | **P3** | **CAPTCHA** | Add **after** rate limits when bots persist (register, forgot password). | **IAM5** or when metrics justify (hCaptcha / Turnstile). |
@@ -158,7 +158,7 @@ Items below complement **§2.2** — not all belong in code; several are **per-d
 - **Lockout:** `failed_login_count`, `locked_until` (or equivalent) on `users` (or separate table keyed by `user_id`).
 - **OTP / reset:** separate table or columns for **hashed OTP**, **purpose** (reset vs verify-phone), **expires_at**, **consumed_at** — never store plaintext OTP.
 - **Soft delete** or `enabled` flag on users; retain audit history.
-- **Sessions / devices (IAM3):** store refresh token family, user-agent hash, IP, `last_seen_at` — design for **revocation** and “logout everywhere except this”.
+- **Sessions / devices (IAM3):** the token family is stored (`iam_refresh_session`, SPEC 08). For the device list, add user-agent hash, IP, `last_seen_at` — design for **revocation** and “logout everywhere except this”.
 - **TOTP (IAM3):** encrypted **totp_secret** or use a vault field; backup codes optional.
 - **WebAuthn (IAM6):** credential table keyed by `user_id` + `credential_id`.
 - **Consent (IAM5):** `terms_accepted_version`, `terms_accepted_at` on `users` or separate `user_consents` for audit trail.
@@ -170,7 +170,7 @@ Items below complement **§2.2** — not all belong in code; several are **per-d
 - **Least privilege:** default deny; explicit grants per endpoint and use case.
 - **Secrets:** `JWT_SECRET` from env; rotate procedure documented; different keys per environment.
 - **Transport:** HTTPS in production; `Secure` cookies when TLS is on (`security.cookies.secure`).
-- **Tokens:** short access TTL; refresh rotation in IAM3; validate `iss`, `aud`, `exp` (already partially implied by current JWT setup — formalize in IAM1).
+- **Tokens:** short access TTL (15 minutes); refresh rotation (done in SPEC 08); validate `iss`, `aud`, `exp` (already partially implied by current JWT setup — formalize in IAM1).
 - **Input validation:** Bean Validation on all admin DTOs; idempotent safe retries where applicable.
 - **Logging:** never log passwords or raw tokens; log user **id**, correlation id, action for IAM2+.
 - **Dependency hygiene:** periodic `./gradlew dependencyUpdates` / `npm audit` in CI.
