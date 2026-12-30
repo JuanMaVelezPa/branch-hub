@@ -129,11 +129,11 @@ These **do not replace** the versioned waves above; revisit them **between** wav
 | Practice | Notes |
 |----------|--------|
 | **CI on every PR** | Done in SPEC 06: backend and frontend tests, config validation and smoke E2E are required checks. See [getting started](../getting-started.md#continuous-integration). |
-| **Dependencies** | SPEC 07 upgrades the stack and decides between Dependabot, Renovate or a monthly review — priority: security patches for auth, Spring, Angular. |
+| **Dependencies** | Done in SPEC 07: a [monthly review](../maintenance.md) plus Dependabot alerts, with no automatic pull requests. Priority: security patches for auth, Spring and Angular. |
 | **API contract** | Keep OpenAPI and generated typings aligned; the `e2e` job in CI fails if spec and code drift. |
 | **Git tags + changelog** | Tag **`v1.x`** when a wave closes; the tag publishes a GitHub Release with that version's **CHANGELOG** section. See [how to publish a release](../getting-started.md#publish-a-release). |
 | **Environments** | Same deploy shape for `dev` / `staging` / `prod`; only config/secrets differ (see root `.env.example`). |
-| **Container bases** | Periodically bump base images (JDK, Node build stage, Nginx) for CVE fixes. |
+| **Container bases** | Part of the [monthly review](../maintenance.md#4-container-images). |
 | **License** | The project is MIT-licensed ([LICENSE](../../LICENSE)); keep the file and its copyright line. |
 | **i18n & a11y** | New screens: strings via i18n; forms usable with keyboard — matches existing shell patterns. |
 | **Frontend weight** | Prefer **lazy routes** and avoid unnecessary bundle growth as features land. |

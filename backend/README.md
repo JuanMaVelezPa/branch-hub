@@ -12,7 +12,7 @@ Spring Boot **4** service (Java **25**, Gradle) for Branch Hub. Clean Architectu
 
 ## Tech stack
 
-- Java 25, Spring Boot 4, Gradle
+- Java 25, Spring Boot 4.2 (Jackson 3), Gradle 9
 - PostgreSQL, Flyway, Spring Security
 - Apache Kafka, Micrometer, Actuator
 
@@ -52,7 +52,7 @@ The schema starts from a single baseline, `V1__init_schema.sql` (branches, the t
 
 ### Tests and local dev
 
-- Every test that starts a Spring context extends `support/AbstractPostgresIntegrationTest`. It starts **one** `postgres:18` Testcontainers container for the whole `./gradlew test` run and wires it in with `@ServiceConnection`. Flyway builds the schema on that database, and `ddl-auto=validate` checks it, so the tests run on the same schema as the app. There is no H2.
+- Every test that starts a Spring context extends `support/AbstractPostgresIntegrationTest`. It starts **one** `postgres:19.0` Testcontainers container for the whole `./gradlew test` run and wires it in with `@ServiceConnection`. Flyway builds the schema on that database, and `ddl-auto=validate` checks it, so the tests run on the same schema as the app. There is no H2.
 - **Docker must be running** for `./gradlew test`.
 - Tests share one database. A test that writes rows deletes the rows of its tables in `@BeforeEach`; it never creates tables.
 - `FlywayMigrationIntegrationTest` checks that version `1` is applied and that every app table exists.
@@ -181,7 +181,7 @@ Each new list defines a `SortPolicy` (default + allowed JPA names), e.g. `Branch
 
 ## Problem Details (errors)
 
-Handled errors use `application/problem+json`-style bodies (`type`, `title`, `status`, `detail`, `instance`, `timestamp`, optional `errors`).
+Handled errors use `application/problem+json`-style bodies (`type`, `title`, `status`, `detail`, `instance`, `timestamp` as ISO-8601, optional `errors`).
 
 ## Metrics (examples)
 

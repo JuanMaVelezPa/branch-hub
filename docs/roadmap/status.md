@@ -83,7 +83,9 @@ Single code **IAM2** = **wave 2 (v1.2)**: backend admin endpoints **and** Angula
 
 ### Progress note (recent delivery)
 
-- **SPEC 06 — Continuous integration** (last done item): GitHub Actions runs `backend`, `frontend`, `config` and `e2e` on every pull request and every push to `main`, and the `main-protection` ruleset requires them. `e2e` starts the stack with Compose, checks the OpenAPI contract and runs both Playwright smoke suites. CodeQL scans Java and TypeScript, and a pushed `vX.Y.Z` tag publishes a GitHub Release from the changelog. First release: `v1.3.0`. See [getting started](../getting-started.md#continuous-integration) and [security §7](../security.md#checks-in-ci-spec-06). **Next: SPEC 07 (version upgrades)**, starting with Spring Boot, because 4.0 support ends on 2026-12-31. Then SPEC 08 (continuous deployment).
+- **SPEC 07 — Stack version upgrades** (last done item): Spring Boot 4.2 with Jackson 3, Gradle 9.9, Angular 22, TypeScript 6, Node 26, PostgreSQL 19, Kafka 4.4, Prometheus 3, Grafana 13 and nginx 1.30. CI runs on `ubuntu-26.04` and blocks high and critical vulnerabilities in production npm packages. The `timestamp` of `401` and `403` errors is now ISO-8601, like in every other error. A [monthly review](../maintenance.md) and Dependabot alerts keep the versions current. Release: `v1.3.1`. **Next: SPEC 08 (continuous deployment).**
+
+- **SPEC 06 — Continuous integration**: GitHub Actions runs `backend`, `frontend`, `config` and `e2e` on every pull request and every push to `main`, and the `main-protection` ruleset requires them. `e2e` starts the stack with Compose, checks the OpenAPI contract and runs both Playwright smoke suites. CodeQL scans Java and TypeScript, and a pushed `vX.Y.Z` tag publishes a GitHub Release from the changelog. First release: `v1.3.0`. See [getting started](../getting-started.md#continuous-integration) and [security §7](../security.md#checks-in-ci-spec-06).
 
 - **SPEC 05 — Public demo access** (live on `https://code-branchhub.jotaeme.dev` since 2026-11-24): a public `APP_ADMIN` demo account seeded from `DEMO_*` env vars; `GET /api/v1/public/demo` (no auth, 404 when off) feeds a "Try the demo" card on the login page (credentials, "Fill in", Swagger and Grafana links); the demo email is exempt from the login lockout; a weekly reset (Saturdays 10:00 `America/Bogota`, configurable) restores 12 sample branches, empties the outbox and repairs the demo user, and seeds a fresh volume at startup; metric `app_demo_resets_total`. Also fixed the login form staying disabled after an invalid email, and the dev proxy now forwards Swagger. See [security §8](../security.md#the-public-demo-account-spec-05) and [backend README](../../backend/README.md#public-demo).
 
@@ -100,7 +102,7 @@ Single code **IAM2** = **wave 2 (v1.2)**: backend admin endpoints **and** Angula
 - List endpoints: default `size` aligned to **10** in `PageRequestParams` (matches Admin UI / branches list).
 - **F3 (wave 3):** TanStack Query — branches **and admin users/roles** use query keys + cached reads (`staleTime` 5 min, `refetchOnWindowFocus`) with invalidation on mutations.
 - Lazy loading: `admin` and `branches` route-level `loadChildren`.
-- Delivery tuning: DaisyUI `include` subset, `nginx.conf` gzip + long-cache hashed assets + no-store `index.html`, Angular `initial` budget (`600kB` warning since SPEC 03).
+- Delivery tuning: DaisyUI `include` subset, `nginx.conf` gzip + long-cache hashed assets + no-store `index.html`, Angular `initial` budget (`650kB` warning since SPEC 07).
 
 ---
 
@@ -116,7 +118,7 @@ JWT + HttpOnly refresh cookie, auth matrix, observability, Compose `app` / `web`
 
 | Item | Notes |
 |------|--------|
-| Stack | Angular 21, Signals, Tailwind, DaisyUI |
+| Stack | Angular 22, Signals, Tailwind, DaisyUI |
 | Shell + auth | Login, guards, `withCredentials` |
 | Branches | Paged list + create |
 | UX | Theme + locale prefs, responsive footer, toasts, route errors |

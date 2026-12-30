@@ -9,6 +9,7 @@ Index of the Branch Hub documentation. Implementation details (pagination, loadi
 | [Getting started](getting-started.md) | Run with Docker Compose or locally, ports, database URLs, default login, troubleshooting, tests |
 | [Architecture](architecture.md) | System view, backend layers, transactional outbox, pagination, errors, auth |
 | [Security](security.md) | Backend vs frontend security by phase, production builds, hardening checklist |
+| [Maintenance](maintenance.md) | Monthly review of dependencies, images and support end dates |
 
 ## Modules
 

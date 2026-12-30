@@ -4,7 +4,7 @@ Angular SPA for Branch Hub (npm package `branch-hub-web`): **login**, a post-log
 
 ## Stack
 
-- Angular 21 (standalone components, lazy routes)
+- Angular 22 (standalone components, lazy routes)
 - Signals for local UI state
 - **Tailwind CSS v4** with **PostCSS** (official Angular guide: [Install Tailwind CSS with Angular](https://tailwindcss.com/docs/installation/framework-guides/angular))
 - **DaisyUI v5** as a Tailwind plugin ([install](https://daisyui.com/docs/install/), [themes](https://daisyui.com/docs/themes/))
@@ -96,22 +96,23 @@ DOCS_IMAGES=1 npm run test:e2e:screenshots   # also refreshes the root README im
 
 ## Tooling versions (last reviewed)
 
-These match the **latest stable** lines on npm for this stack (April 2026), except where noted:
+Reviewed in December 2026 (SPEC 07). The [monthly review](../docs/maintenance.md) keeps them current, and `package.json` has the exact ranges:
 
 | Package | Version | Notes |
 |--------|---------|--------|
-| `@angular/core` and Angular framework packages | **21.2.8** | Latest patch on the stable 21.x line. |
-| `@angular/cli` / `@angular/build` | **21.2.7** | Latest CLI on npm; patch may trail framework slightly. |
-| `tailwindcss` / `@tailwindcss/postcss` | **4.2.2** | Latest Tailwind v4 on npm. |
-| `daisyui` | **5.5.19** | Latest v5 (Tailwind v4 plugin). |
-| `typescript` | **~5.9.x** | Required by Angular 21 (`>=5.9 <6.1`); do not jump to TS 6 until Angular supports it. |
-| `rxjs` | **~7.8.2** | Latest 7.8.x. |
-
-Angular **22** exists as **prerelease** (`next`); this project stays on **21.x stable** for portfolio stability.
+| `@angular/core` and Angular framework packages | **22.3** | Components set `ChangeDetectionStrategy.Eager`, because Angular 22 changed the default to `OnPush`. |
+| `@angular/cli` / `@angular/build` | **22.3** | Patches can differ from the framework ones. |
+| `typescript` | **~6.0.3** | Angular 22 requires `>=6.0 <6.1`, so TypeScript 7 has to wait. |
+| `openapi-typescript` | **7.13** | Asks for TypeScript 5. An `overrides` entry in `package.json` lets it use ours. |
+| `tailwindcss` / `@tailwindcss/postcss` | **4.3** | |
+| `daisyui` | **5.8** | Tailwind v4 plugin. |
+| `vitest` / `jsdom` | **5.1** / **31.3** | |
+| `@playwright/test` | **1.66** | After an upgrade, run `npx playwright install chromium`. |
+| `rxjs` | **~7.8.2** | |
 
 ## Prerequisites
 
-- Node.js 20+ (tested with Node 22)
+- Node.js 26, the version of the `Dockerfile` and CI
 - For local dev: `npm start` proxies `/api` to the **Docker Compose** API at `http://localhost:18091` (`proxy.conf.json`). The Compose SPA is at **http://127.0.0.1:18090** (`web`) and calls relative `/api`, which Nginx forwards to Spring. To use a `./gradlew bootRun` API on port 8080 instead, change the proxy `target` locally (do not commit it).
 
 ## Install
@@ -181,20 +182,20 @@ Defaults:
 
 The smoke verifies: login → dashboard → branches list (through `nav-branches`) → add branch → detail → edit → deactivate. The admin smoke signs in, opens the admin area through `nav-admin` and creates a user. Both run at the Desktop Chrome viewport, so the full tables render. The screenshot capture is described in [Screenshots for design review](#screenshots-for-design-review).
 
-Playwright does not support every Linux distribution (for example Ubuntu 26.04). There, run the suites in the official image that matches the installed version, against the Compose stack:
+Playwright does not support every Linux distribution. On one it does not support, run the suites in the official image that matches the installed version, against the Compose stack:
 
 ```bash
 docker run --rm --network host --ipc=host --user "$(id -u):$(id -g)" -e HOME=/tmp \
   -v "$PWD":/work -w /work -e E2E_BASE_URL=http://localhost:18090 -e E2E_PASSWORD \
-  mcr.microsoft.com/playwright:v1.59.1-noble \
+  mcr.microsoft.com/playwright:v1.66.1-noble \
   sh -c "npm run test:e2e:smoke && npm run test:e2e:admin-smoke && npm run test:e2e:screenshots"
 ```
 
 ### In CI
 
-On every pull request, the `frontend` job builds the SPA and runs the unit tests on Node 22, the version of the `Dockerfile`. Its summary shows `npm audit --omit=dev`, as information only. The `e2e` job runs both smoke suites against a stack it starts itself. When it fails, it prints the Compose logs and uploads the screenshots, videos and traces as the `playwright-results` artifact.
+On every pull request, the `frontend` job builds the SPA and runs the unit tests on Node 26, the version of the `Dockerfile`. Its summary shows `npm audit --omit=dev`, and high or critical findings make it fail. The `e2e` job runs both smoke suites against a stack it starts itself. When it fails, it prints the Compose logs and uploads the screenshots, videos and traces as the `playwright-results` artifact.
 
-The jobs run on `ubuntu-24.04`, because Playwright 1.59 does not support Ubuntu 26.04.
+The jobs run on `ubuntu-26.04`, pinned because Playwright can take a while to support a new Ubuntu release.
 
 ## i18n (EN/ES)
 

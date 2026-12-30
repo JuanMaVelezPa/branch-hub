@@ -4,6 +4,18 @@ All notable changes to Branch Hub are documented here. Version labels **`v1.x`**
 
 ## Unreleased
 
+## v1.3.1
+
+**Stack version upgrades (SPEC 07).** No new features. One API response changes: see **API** below.
+
+- **Backend:** Spring Boot 4.0 → 4.2, springdoc 3.3, Gradle 9.9, and Jackson 2 → 3 in our own code.
+- **Frontend:** Angular 21 → 22, TypeScript 6.0, Vitest 5, jsdom 31, Playwright 1.66, Overpass 6, and the latest Tailwind CSS 4, DaisyUI 5 and TanStack Query 5. `npm audit` goes from 56 vulnerabilities, 6 of them in production packages, to 0.
+- **Runtime:** Node 26 for the build, nginx 1.30, PostgreSQL 19, Kafka 4.4, Prometheus 3.13 (LTS), Alertmanager 0.35, Blackbox exporter 0.30 and Grafana 13.4.
+- **API:** the `timestamp` of `401` and `403` errors is now an ISO-8601 string, like in every other error. Before, it was a number.
+- **Action needed for an existing stack:** PostgreSQL 19 does not start on a volume from version 18, so the stack uses a new one, `branch-hub_postgres-19-data`. Move your data, or start from an empty database: see [getting started](https://github.com/JuanMaVelezPa/branch-hub/blob/v1.3.1/docs/getting-started.md#database-urls). Local development now uses Node 26.
+- **CI:** every job runs on `ubuntu-26.04`, and high or critical vulnerabilities in production npm packages make the `frontend` job fail.
+- **Maintenance:** a [monthly review](https://github.com/JuanMaVelezPa/branch-hub/blob/v1.3.1/docs/maintenance.md) of versions and support end dates, plus Dependabot alerts. Dependabot opens no pull requests.
+
 ## v1.3.0
 
 **Closed:** waves 2 and 3 of the roadmap, v1.2 (IAM2, the admin platform) and v1.3 (F3, the SPA cache with TanStack Query). v1.2 never had its own tag, so this release covers both, plus SPEC 01 to SPEC 06.

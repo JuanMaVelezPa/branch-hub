@@ -8,7 +8,7 @@ This guide runs Branch Hub on your machine, either as a full Docker Compose stac
 | ---- | ---------- |
 | Docker with Compose v2 | The full stack, and the backend integration tests (Testcontainers) |
 | JDK 25 | Running or testing the API outside Docker (`./gradlew`) |
-| Node.js and npm | Running or testing the SPA outside Docker |
+| Node.js 26 and npm | Running or testing the SPA outside Docker |
 
 ## Run the full stack with Docker Compose
 
@@ -42,7 +42,7 @@ docker compose down               # stop the stack, keep the data
 docker compose down -v            # stop the stack and delete the database volume
 ```
 
-The Compose project is named `branch-hub`, so containers are `branch-hub-*` and the database volume is `branch-hub_postgres-data`.
+The Compose project is named `branch-hub`, so containers are `branch-hub-*` and the database volume is `branch-hub_postgres-19-data`.
 
 ## Ports and URLs
 
@@ -68,6 +68,27 @@ The database is `branchhub`, with user `branchhub` (password `branchhub` in `.en
 | --------- | -------- |
 | In Docker Compose (service `app`) | `jdbc:postgresql://postgres:5432/branchhub` (the default in `.env.example`) |
 | On your machine (Gradle or IDE), using the Compose Postgres | `jdbc:postgresql://localhost:18095/branchhub` (Compose maps `127.0.0.1:18095` to 5432) |
+
+**Upgrading from PostgreSQL 18:** version 19 does not start on a volume that version 18 created, so the stack now uses a new volume, `branch-hub_postgres-19-data`. Compose does not touch the old one, `branch-hub_postgres-data`. Choose one:
+
+- **Start from an empty database:** run `docker compose up -d --build`. Flyway creates the schema, and the API creates the super admin again.
+- **Keep your data:** copy it from the old volume before the API starts for the first time, or Flyway creates the tables first and the restore stops. Use your own user and database if you changed them in `.env`.
+
+  ```bash
+  docker compose down                 # without -v
+  # Dump the old volume with a temporary PostgreSQL 18
+  docker run -d --rm --name branch-hub-pg18 -v branch-hub_postgres-data:/var/lib/postgresql postgres:18
+  until docker exec branch-hub-pg18 pg_isready -U branchhub -d branchhub; do sleep 1; done
+  (umask 077 && docker exec branch-hub-pg18 pg_dump -U branchhub -d branchhub -Fc > ~/branch-hub-pg18.dump)
+  docker stop branch-hub-pg18
+  # Restore it into the new volume, then start the rest
+  docker compose up -d --wait postgres
+  docker exec -i branch-hub-postgres pg_restore -U branchhub -d branchhub --exit-on-error < ~/branch-hub-pg18.dump
+  docker exec branch-hub-postgres psql -U branchhub -d branchhub -c ANALYZE
+  docker compose up -d --build
+  ```
+
+  The dump holds emails and password hashes. When the new stack works, delete it, and delete the old volume with `docker volume rm branch-hub_postgres-data`.
 
 **Upgrading from a database Hibernate created:** Flyway now owns the schema. A database from before that change has tables but no `flyway_schema_history`, so Flyway refuses to migrate it and the API does not start. Run `docker compose down -v` once and start again; this deletes local data only, and the super admin is seeded again at startup.
 
@@ -160,7 +181,7 @@ GitHub Actions checks every pull request and every push to `main`. The workflows
 | Check | What it does | Required to merge |
 | ----- | ------------ | ----------------- |
 | `backend` | `./gradlew clean test --rerun` on Java 25, with Testcontainers | Yes |
-| `frontend` | `npm ci`, production build and unit tests on Node 22. Shows `npm audit` in the job summary, without failing | Yes |
+| `frontend` | `npm ci`, production build and unit tests on Node 26. Fails on high and critical vulnerabilities in production packages, and shows the full `npm audit` report in the job summary | Yes |
 | `config` | Validates the dev and prod Compose setups, the Prometheus config with its alert rules, and the Alertmanager config | Yes |
 | `e2e` | Starts the stack with Compose, checks that `openapi.generated.ts` matches the API, and runs both Playwright smoke suites | Yes |
 | `analyze` (CodeQL) | Security scan of the Java and TypeScript code, also every Monday. Results are in the Security tab | No |
@@ -214,4 +235,5 @@ What the overlay changes:
 - [Architecture](architecture.md)
 - [Backend README](../backend/README.md) and [frontend README](../frontend/README.md)
 - [Security notes](security.md)
+- [Maintenance](maintenance.md)
 - [Postman collection](postman/branch-hub.postman_collection.json)

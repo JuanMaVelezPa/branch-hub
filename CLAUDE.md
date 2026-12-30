@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository shape
 
-Branch Hub: a monorepo with a Spring Boot API (`backend/`, Java 25, Spring Boot 4, Gradle), an Angular 21 SPA (`frontend/`) and an observability stack (`monitoring/`: Prometheus, Grafana, Alertmanager → Discord). The HTTP contract under `/api/v1` is the boundary between them. Run Docker Compose and git from the repo root; run Gradle from `backend/` and npm from `frontend/`.
+Branch Hub: a monorepo with a Spring Boot API (`backend/`, Java 25, Spring Boot 4, Gradle), an Angular 22 SPA (`frontend/`) and an observability stack (`monitoring/`: Prometheus, Grafana, Alertmanager → Discord). The HTTP contract under `/api/v1` is the boundary between them. Run Docker Compose and git from the repo root; run Gradle from `backend/` and npm from `frontend/`.
 
-Detailed docs are in `backend/README.md`, `frontend/README.md` and `docs/` (`docs/getting-started.md` covers running the project, `docs/architecture.md` the design, `docs/roadmap/status.md` tracks what is done and what is next, `docs/roadmap/evolution.md` lists the planned v1.x waves, and `docs/security.md` covers security). Write all code, comments, commits and docs in English.
+Detailed docs are in `backend/README.md`, `frontend/README.md` and `docs/` (`docs/getting-started.md` covers running the project, `docs/architecture.md` the design, `docs/roadmap/status.md` tracks what is done and what is next, `docs/roadmap/evolution.md` lists the planned v1.x waves, `docs/security.md` covers security, and `docs/maintenance.md` the monthly version review). Write all code, comments, commits and docs in English.
 
 ## Commands
 
@@ -36,7 +36,7 @@ npm run openapi:generate      # regenerate typings from http://localhost:18091/v
 
 Host ports live in the block 18090–18099, all bound to `127.0.0.1`; Kafka and blackbox have none. The server runs a single stack, the published demo, on the prod overlay (its `.env` sets `COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml`), so day-to-day dev runs `npm start` / `bootRun` against the stack's host ports instead of a second stack.
 
-Every test that starts a Spring context extends `support/AbstractPostgresIntegrationTest`, which shares one Testcontainers PostgreSQL (wired with `@ServiceConnection`) across the whole run; Flyway builds its schema and there is no H2. Docker must be running for `./gradlew test`. The test `application.properties` replaces the main one, so it sets `ddl-auto=validate` itself. The test config (`src/test/resources/application.properties`) seeds a SUPER_ADMIN with `admin` / `admin123` and disables notifications.
+Every test that starts a Spring context extends `support/AbstractPostgresIntegrationTest`, which shares one Testcontainers PostgreSQL (wired with `@ServiceConnection`, same image tag as `docker-compose.yml`) across the whole run; Flyway builds its schema and there is no H2. Docker must be running for `./gradlew test`. The test `application.properties` replaces the main one, so it sets `ddl-auto=validate` itself. The test config (`src/test/resources/application.properties`) seeds a SUPER_ADMIN with `admin` / `admin123` and disables notifications.
 
 ## Backend architecture
 
@@ -71,7 +71,8 @@ The SPA uses standalone components, signals for local state and lazy `loadChildr
 
 - `.github/workflows/ci.yml` runs `backend`, `frontend`, `config` and `e2e` on every pull request and push to `main`. The `main-protection` ruleset requires those four job names: renaming one means updating the ruleset. Do not add path filters, because a skipped required check blocks the merge forever.
 - `codeql.yml` is informative, not required. `release.yml` turns a pushed `vX.Y.Z` tag into a GitHub Release with the notes from `.github/scripts/changelog-section.sh`, so the `## vX.Y.Z` heading in `CHANGELOG.md` must match the tag exactly.
-- Every job runs on `ubuntu-24.04`, not `ubuntu-latest`: Playwright 1.59 does not support 26.04.
+- Every job runs on `ubuntu-26.04`, not `ubuntu-latest`: Playwright may not support a new Ubuntu release yet.
+- `frontend` fails on high and critical vulnerabilities in production npm packages.
 - `backend` needs `--rerun`, because the Gradle build cache would otherwise skip the tests.
 - Never run a second Compose stack from this folder with the committed file on the server: the fixed container names and ports belong to the published demo.
 

@@ -125,7 +125,7 @@ Aligned with [roadmap/frontend.md](roadmap/frontend.md).
 | **Cookies** | `Secure`, `HttpOnly`, sensible `SameSite`; correct path/domain. |
 | **Headers** | CSP, `X-Content-Type-Options`, `Referrer-Policy`, etc. (often on **Nginx** `web` service). |
 | **CORS** | In Docker, UI hits same origin via proxy; direct API access is for tools — keep rules explicit if you expose API to other origins. |
-| **Dependencies** | `npm audit`, Gradle dependency check; patch regularly. |
+| **Dependencies** | Dependabot alerts, `npm audit` in CI, and a [monthly review](maintenance.md). |
 | **Rate limiting / WAF** | For public APIs, consider gateway limits (future hardening). |
 
 ---
@@ -143,7 +143,8 @@ CSRF is when another page makes your browser send a request with your cookies, w
 
 - **CodeQL** scans our Java and TypeScript code on every pull request, on every push to `main` and every Monday, because new queries can find problems in old code. It is not a required check. Review its findings in the Security tab.
   - On a pull request, CodeQL can leave out problems in lines the pull request does not change. The full list is the one of `main`.
-- **`npm audit --omit=dev`** reports known vulnerabilities in the production npm packages, in the summary of the `frontend` job. It does not block a merge yet; SPEC 07 fixes the current findings first.
+- **`npm audit --omit=dev`** reports known vulnerabilities in the production npm packages, in the summary of the `frontend` job. High and critical ones make the job fail, so they block the merge. Lower ones are only reported.
+- **Dependabot alerts** report known vulnerabilities between reviews. Dependabot opens no pull requests; [maintenance.md](maintenance.md) explains what to do with an alert.
 - **Least privilege:** the workflows get a read-only token. Only `analyze` can write security results, and only `release` can write to the repository.
 - **No secrets to steal:** no workflow uses a repository secret, `pull_request_target` or a self-hosted runner, so a pull request from a fork gets neither credentials nor access to the server.
 
