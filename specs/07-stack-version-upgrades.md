@@ -71,7 +71,7 @@ This feature adds no migration and no table. `V1__init_schema.sql` does not chan
 | Node | 22 | 26 (`node:26-bookworm-slim`) | `frontend/Dockerfile`, `ci.yml` |
 | nginx | `1.27-alpine` | `1.30-alpine` | `frontend/Dockerfile` |
 | Kafka | 3.8.0 | 4.4.0 | `docker-compose.yml` |
-| Prometheus | v2.54.1 | v3.17.0 | `docker-compose.yml` |
+| Prometheus | v2.54.1 | v3.13.7 (LTS) | `docker-compose.yml` |
 | Alertmanager | v0.28.1 | v0.35.1 | `docker-compose.yml` |
 | blackbox exporter | v0.25.0 | v0.30.0 | `docker-compose.yml` |
 | Grafana | 11.2.2 | 13.4.1 | `docker-compose.yml` |
@@ -215,6 +215,7 @@ It also states the rule: patches and minors go in one monthly pull request, and 
 - **One cutover at the end**, over deploying after each pull request. It is less manual work, but a failure is harder to isolate.
 - **A manual monthly review**, over grouped Dependabot pull requests or Renovate.
 - **A checklist plus Dependabot alerts**, over a scheduled issue. The alerts cover the time between reviews.
+- **Prometheus 3.13 LTS**, over 3.17, the newest. Version 3.13 has support until 2027-07-31. A normal minor has about six weeks, and 3.17 would end on 2027-01-22.
 - **Audit blocks on high and critical production vulnerabilities**, over blocking on any. Fewer pull requests stop because of a finding they did not cause.
 - **`v1.3.1`**, over `v1.4.0`. No feature changes, and the roadmap reserves v1.4 for IAM3.
 

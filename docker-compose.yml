@@ -20,7 +20,7 @@ services:
       retries: 5
 
   kafka:
-    image: apache/kafka:3.8.0
+    image: apache/kafka:4.4.0
     container_name: branch-hub-kafka
     restart: unless-stopped
     environment:
@@ -96,7 +96,7 @@ services:
       start_period: 10s
 
   prometheus:
-    image: prom/prometheus:v2.54.1
+    image: prom/prometheus:v3.13.7
     container_name: branch-hub-prometheus
     restart: unless-stopped
     depends_on:
@@ -120,7 +120,7 @@ services:
       start_period: 20s
 
   blackbox:
-    image: prom/blackbox-exporter:v0.25.0
+    image: prom/blackbox-exporter:v0.30.0
     container_name: branch-hub-blackbox
     restart: unless-stopped
     volumes:
@@ -134,7 +134,7 @@ services:
       retries: 5
 
   alertmanager:
-    image: prom/alertmanager:v0.28.1
+    image: prom/alertmanager:v0.35.1
     container_name: branch-hub-alertmanager
     restart: unless-stopped
     volumes:
@@ -152,7 +152,7 @@ services:
       start_period: 20s
 
   grafana:
-    image: grafana/grafana:11.2.2
+    image: grafana/grafana:13.4.1
     container_name: branch-hub-grafana
     restart: unless-stopped
     depends_on:
