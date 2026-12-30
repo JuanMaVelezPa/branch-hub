@@ -67,7 +67,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Report only: npm audit exits with an error when it finds vulnerabilities, and that must not fail the job
+      # The full report, every severity included. The next step decides whether the job fails
       - name: Report production vulnerabilities
         run: |
           {
@@ -76,6 +76,9 @@ jobs:
             npm audit --omit=dev 2>&1 || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Block high and critical production vulnerabilities
+        run: npm audit --omit=dev --audit-level=high
 
       - name: Build
         run: npm run build
