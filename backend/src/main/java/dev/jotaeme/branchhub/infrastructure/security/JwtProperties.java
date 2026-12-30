@@ -7,5 +7,7 @@ public record JwtProperties(
         String secret,
         long expirationSeconds,
         long refreshExpirationSeconds,
+        long refreshSessionMaxSeconds,
+        long refreshReuseGraceSeconds,
         String refreshCookieName) {
 }

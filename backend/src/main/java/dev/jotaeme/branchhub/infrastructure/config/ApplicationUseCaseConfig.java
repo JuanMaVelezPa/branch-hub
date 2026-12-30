@@ -8,6 +8,7 @@ import dev.jotaeme.branchhub.application.branch.usecase.ListBranchesUseCase;
 import dev.jotaeme.branchhub.application.branch.usecase.UpdateBranchUseCase;
 import dev.jotaeme.branchhub.application.notification.port.OutboxEventRepositoryPort;
 import dev.jotaeme.branchhub.application.security.port.LoginAttemptPort;
+import dev.jotaeme.branchhub.application.security.port.RefreshSessionPort;
 import dev.jotaeme.branchhub.application.security.port.TokenProviderPort;
 import dev.jotaeme.branchhub.application.security.port.UserCredentialsPort;
 import dev.jotaeme.branchhub.application.security.port.UserDirectoryPort;
@@ -15,6 +16,7 @@ import dev.jotaeme.branchhub.application.security.port.AdminAuditLogPort;
 import dev.jotaeme.branchhub.application.security.port.AdminUserPort;
 import dev.jotaeme.branchhub.application.security.port.IamAuditPort;
 import dev.jotaeme.branchhub.application.security.usecase.AuthenticateUserUseCase;
+import dev.jotaeme.branchhub.application.security.usecase.LogoutUseCase;
 import dev.jotaeme.branchhub.application.security.usecase.RefreshTokenUseCase;
 import dev.jotaeme.branchhub.application.security.usecase.AdminCreateUserUseCase;
 import dev.jotaeme.branchhub.application.security.usecase.AdminGetUserUseCase;
@@ -71,13 +73,20 @@ public class ApplicationUseCaseConfig {
             UserCredentialsPort userCredentialsPort,
             TokenProviderPort tokenProviderPort,
             UserDirectoryPort userDirectoryPort,
-            LoginAttemptPort loginAttemptPort) {
-        return new AuthenticateUserUseCase(userCredentialsPort, tokenProviderPort, userDirectoryPort, loginAttemptPort);
+            LoginAttemptPort loginAttemptPort,
+            RefreshSessionPort refreshSessionPort) {
+        return new AuthenticateUserUseCase(
+                userCredentialsPort, tokenProviderPort, userDirectoryPort, loginAttemptPort, refreshSessionPort);
     }
 
     @Bean
-    RefreshTokenUseCase refreshTokenUseCase(TokenProviderPort tokenProviderPort, UserDirectoryPort userDirectoryPort) {
-        return new RefreshTokenUseCase(tokenProviderPort, userDirectoryPort);
+    RefreshTokenUseCase refreshTokenUseCase(TokenProviderPort tokenProviderPort, RefreshSessionPort refreshSessionPort) {
+        return new RefreshTokenUseCase(tokenProviderPort, refreshSessionPort);
+    }
+
+    @Bean
+    LogoutUseCase logoutUseCase(RefreshSessionPort refreshSessionPort) {
+        return new LogoutUseCase(refreshSessionPort);
     }
 
     @Bean

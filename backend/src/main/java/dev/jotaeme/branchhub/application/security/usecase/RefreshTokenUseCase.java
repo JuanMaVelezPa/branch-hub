@@ -1,38 +1,39 @@
 package dev.jotaeme.branchhub.application.security.usecase;
 
-import dev.jotaeme.branchhub.application.common.exception.UnauthorizedException;
+import dev.jotaeme.branchhub.application.security.exception.RefreshRejectedException;
 import dev.jotaeme.branchhub.application.security.model.AuthResult;
+import dev.jotaeme.branchhub.application.security.model.RefreshRenewal;
+import dev.jotaeme.branchhub.application.security.model.RefreshRenewal.Reason;
+import dev.jotaeme.branchhub.application.security.model.RefreshResult;
 import dev.jotaeme.branchhub.application.security.model.RefreshTokenCommand;
+import dev.jotaeme.branchhub.application.security.model.UserAccount;
+import dev.jotaeme.branchhub.application.security.port.RefreshSessionPort;
 import dev.jotaeme.branchhub.application.security.port.TokenProviderPort;
-import dev.jotaeme.branchhub.application.security.port.UserDirectoryPort;
 
-import java.util.UUID;
 import java.util.Objects;
 
 public class RefreshTokenUseCase {
     private final TokenProviderPort tokenProviderPort;
-    private final UserDirectoryPort userDirectoryPort;
+    private final RefreshSessionPort refreshSessionPort;
 
-    public RefreshTokenUseCase(TokenProviderPort tokenProviderPort, UserDirectoryPort userDirectoryPort) {
+    public RefreshTokenUseCase(TokenProviderPort tokenProviderPort, RefreshSessionPort refreshSessionPort) {
         this.tokenProviderPort = Objects.requireNonNull(tokenProviderPort);
-        this.userDirectoryPort = Objects.requireNonNull(userDirectoryPort);
+        this.refreshSessionPort = Objects.requireNonNull(refreshSessionPort);
     }
 
-    public AuthResult execute(RefreshTokenCommand command) {
+    public RefreshResult execute(RefreshTokenCommand command) {
         if (command == null || command.refreshToken() == null || command.refreshToken().isBlank()) {
-            throw new UnauthorizedException("Refresh token is required");
+            throw new RefreshRejectedException("Refresh token is required", Reason.MISSING);
         }
 
-        try {
-            String subject = tokenProviderPort.extractSubjectFromRefreshToken(command.refreshToken());
-            UUID userId = UUID.fromString(subject);
-            var account = userDirectoryPort.findById(userId)
-                    .orElseThrow(() -> new UnauthorizedException("Invalid or expired refresh token"));
-            return new AuthResult(
-                    tokenProviderPort.issueAccessToken(subject, account.roles()),
-                    tokenProviderPort.issueRefreshToken(subject, account.roles()));
-        } catch (RuntimeException ex) {
-            throw new UnauthorizedException("Invalid or expired refresh token");
+        // Throwing is safe here: the port has already committed any revocation.
+        RefreshRenewal renewal = refreshSessionPort.renew(command.refreshToken());
+        if (!renewal.isAccepted()) {
+            throw new RefreshRejectedException("Invalid or expired refresh token", renewal.reason());
         }
+
+        UserAccount account = renewal.account();
+        String accessToken = tokenProviderPort.issueAccessToken(account.id().toString(), account.roles());
+        return new RefreshResult(new AuthResult(accessToken, renewal.refreshToken()), renewal.reason());
     }
 }

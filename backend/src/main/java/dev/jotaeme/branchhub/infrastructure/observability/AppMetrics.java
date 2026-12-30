@@ -35,6 +35,10 @@ public class AppMetrics {
         counter("app_auth_login_total", "failure", "reason", reason).increment();
     }
 
+    public void incrementAuthRefresh(String outcome, String reason) {
+        counter("app_auth_refresh_total", outcome, "reason", reason).increment();
+    }
+
     public void incrementBranchCommand(String operation, String outcome) {
         counter("app_branch_command_total", outcome, "operation", operation).increment();
     }
