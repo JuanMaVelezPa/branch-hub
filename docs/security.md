@@ -208,6 +208,7 @@ Visitors can sign in with a shared demo account. Its email and password are publ
 Known gaps, accepted for now:
 
 - **Demo vandalism and spam writes.** Any visitor can rename or add branches (offensive names stay until the next reset), and a slow script could create many branches in a week. The rate limit slows it down and the weekly reset clears them; moderation is a future spec.
+- **One CSP error in the console.** Cloudflare Web Analytics is on for `jotaeme.dev` and adds its script to the SPA, where the CSP blocks it. The app is not affected, and the demo sends no statistics.
 - **Grafana data is public.** Panels show service up/down and request rates, never secrets. New panels must keep it that way.
 
 ---
