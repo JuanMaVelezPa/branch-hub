@@ -20,7 +20,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 public abstract class AbstractPostgresIntegrationTest {
 
     @ServiceConnection
-    protected static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18")
+    protected static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:19.0")
             .withDatabaseName("branchhub")
             .withUsername("branchhub")
             .withPassword("branchhub");
