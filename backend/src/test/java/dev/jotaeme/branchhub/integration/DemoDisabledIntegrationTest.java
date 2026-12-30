@@ -86,10 +86,10 @@ class DemoDisabledIntegrationTest extends AbstractPostgresIntegrationTest {
                 now);
 
         for (int i = 0; i < 5; i++) {
-            login(DEMO_EMAIL, "wrong-password").andExpect(status().isUnprocessableEntity());
+            login(DEMO_EMAIL, "wrong-password").andExpect(status().isUnprocessableContent());
         }
 
-        login(DEMO_EMAIL, DEMO_PASSWORD).andExpect(status().isUnprocessableEntity());
+        login(DEMO_EMAIL, DEMO_PASSWORD).andExpect(status().isUnprocessableContent());
         Timestamp lockedUntil = jdbcTemplate.queryForObject(
                 "SELECT locked_until FROM iam_user WHERE LOWER(email) = LOWER(?)", Timestamp.class, DEMO_EMAIL);
         assertThat(lockedUntil).isNotNull();

@@ -99,7 +99,7 @@ class DemoUserIntegrationTest extends AbstractPostgresIntegrationTest {
     @Test
     void demoUserIsNotLockedAfterSixWrongPasswords() throws Exception {
         for (int i = 0; i < 6; i++) {
-            login(DEMO_EMAIL, "wrong-password").andExpect(status().isUnprocessableEntity());
+            login(DEMO_EMAIL, "wrong-password").andExpect(status().isUnprocessableContent());
         }
 
         var row = jdbcTemplate.queryForMap(
@@ -117,10 +117,10 @@ class DemoUserIntegrationTest extends AbstractPostgresIntegrationTest {
         insertUser(OTHER_EMAIL, OTHER_PASSWORD);
 
         for (int i = 0; i < 5; i++) {
-            login(OTHER_EMAIL, "wrong-password").andExpect(status().isUnprocessableEntity());
+            login(OTHER_EMAIL, "wrong-password").andExpect(status().isUnprocessableContent());
         }
 
-        login(OTHER_EMAIL, OTHER_PASSWORD).andExpect(status().isUnprocessableEntity());
+        login(OTHER_EMAIL, OTHER_PASSWORD).andExpect(status().isUnprocessableContent());
         Timestamp lockedUntil = jdbcTemplate.queryForObject(
                 "SELECT locked_until FROM iam_user WHERE LOWER(email) = LOWER(?)", Timestamp.class, OTHER_EMAIL);
         assertThat(lockedUntil).isNotNull();
