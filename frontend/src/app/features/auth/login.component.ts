@@ -98,7 +98,7 @@ export class LoginComponent {
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
         next: () => void this.router.navigateByUrl('/dashboard'),
-        error: (err) => this.error.set(problemDetailMessage(err)),
+        error: (err) => this.error.set(problemDetailMessage(err, this.i18n)),
       });
   }
 }

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './csp-test';
 
 test('smoke: login -> admin users -> create user', async ({ page }) => {
   const uniqueEmail = `smoke-admin-${Date.now()}@example.com`;

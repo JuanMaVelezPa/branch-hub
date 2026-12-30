@@ -24,7 +24,7 @@ Everyone shares the same sample data (12 branches), and it resets every Saturday
 ## Highlights
 
 - **Clean Architecture** in the API: `domain`, `application` (use cases and ports), `infrastructure` (adapters) and `entrypoints`, with no Spring Data or web types in the use cases.
-- **Secure by default:** a short-lived JWT kept only in memory, an HttpOnly refresh cookie, role-based access (`SUPER_ADMIN`, `APP_ADMIN`), account lockout, an audit log, and a strict CSP on the SPA.
+- **Secure by default:** a short-lived JWT kept only in memory, single-use refresh tokens in an HttpOnly cookie, sessions that logout really closes, rate limits per visitor, role-based access (`SUPER_ADMIN`, `APP_ADMIN`), account lockout, an audit log, and a strict CSP on the SPA.
 - **Reliable events:** branch writes use a transactional outbox. A relay publishes to Kafka, and the consumer is idempotent, with retries and a dead-letter topic.
 - **Consistent API:** RFC 7807 Problem Details for every error, one pagination contract for all lists, and an OpenAPI spec.
 - **Typed contract in the SPA:** TypeScript types are generated from the OpenAPI spec, so a renamed endpoint breaks the frontend build instead of production.

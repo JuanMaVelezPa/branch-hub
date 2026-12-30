@@ -79,6 +79,11 @@ Checklist: [status.md](status.md) (steps 1–5 **Done**).
 | **Backend** | **IAM3** — Refresh rotation, session/device metadata, rate limits, TOTP MFA (privileged), security notification emails. |
 | **Frontend** | Sessions UI (optional), MFA enrollment, settings. |
 
+**This repo:** `v1.4.0` (SPEC 08) opens this wave and does not close it.
+
+- **Done:** refresh rotation, server-side sessions, rate limits per IP.
+- **Pending:** session and device list, "log out everywhere", TOTP MFA, security emails.
+
 **Outcome:** Stronger production posture; fewer abuse windows.  
 **Learn:** Token families, MFA, transactional email in prod.
 
@@ -148,7 +153,7 @@ These **do not replace** the versioned waves above; revisit them **between** wav
 | **v1.1** | 1 | DB identity | IAM1 |
 | **v1.2** | 2 | Admin platform (API + UI) | **IAM2** |
 | **v1.3** | 3 | SPA cache | F3 |
-| **v1.4** | 4 | MFA, sessions, rate limits | IAM3 |
+| **v1.4** | 4 | MFA, sessions, rate limits (in progress since `v1.4.0`) | IAM3 |
 | **v1.5** | 5 | Recovery + OAuth + phone | IAM4 |
 | **v1.6** | 6 | Lifecycle, export, consent | IAM5 |
 | **v1.7** | 7 | Passkeys, API keys | IAM6 |

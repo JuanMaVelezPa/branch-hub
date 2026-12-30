@@ -77,7 +77,7 @@ export class AdminAuditLogComponent {
   constructor() {
     effect(() => {
       const err = this.auditQuery.error();
-      this.error.set(err ? problemDetailMessage(err) : null);
+      this.error.set(err ? problemDetailMessage(err, this.i18n) : null);
     });
   }
 

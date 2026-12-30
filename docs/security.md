@@ -16,7 +16,7 @@ For delivery status, see [roadmap/status.md](roadmap/status.md).
 | **Frontend** | **H1** (hardening) | **Done**: `POST /api/v1/auth/refresh` via **`refreshInterceptor`** (cookie + `HttpBackend`); **CSP** and related headers on **`frontend/nginx.conf`**; FOUC script in **`public/theme-init.js`** for strict `script-src 'self'`. |
 | **Full stack** | **IAM1–IAM2** (identity + admin platform) | **Largely done**; **`GET /api/v1/me`** + SPA **`/me`** shipped; other gaps (self-service OAuth, change-password, …) are listed in [status.md](roadmap/status.md). |
 
-**Branch CRUD** in the browser is complete with **F2**. Further security work is **IAM waves** (audit, rate limits, MFA, recovery, OAuth, …) per [evolution.md](roadmap/evolution.md).
+**Branch CRUD** in the browser is complete with **F2**. Further security work is **IAM waves** (MFA, session list, recovery, OAuth, …) per [evolution.md](roadmap/evolution.md).
 
 ---
 
@@ -81,7 +81,7 @@ Aligned with [roadmap/backend.md](roadmap/backend.md).
 | Topic | Why it matters |
 |-------|----------------|
 | **JWT access token (short-lived) in response body** | SPA keeps it in **memory** (not `localStorage` as the default pattern here). |
-| **Refresh token in HttpOnly cookie** | Reduces XSS exfiltration compared to storing refresh tokens in JS-accessible storage. |
+| **Refresh token in HttpOnly cookie** | Reduces XSS exfiltration compared to storing refresh tokens in JS-accessible storage. Each token works once, and the server can revoke it: see [Login sessions](#login-sessions-spec-08). |
 | **`Secure` / `SameSite` cookie flags** (as appropriate) | Mitigates cookie theft and CSRF in combination with same-site or CSRF strategies. |
 | **Authorization matrix** | Ensures only allowed roles hit `/api/v1/branches/**`. |
 | **Secrets via env / config** | `JWT_SECRET`, `APP_SUPER_ADMIN_PASSWORD`, etc. — never committed. |
@@ -112,8 +112,8 @@ Aligned with [roadmap/frontend.md](roadmap/frontend.md).
 |-------|----------------|
 | **Authorize actions in UI** | Hide/disable buttons the user cannot perform — **but** the backend must still enforce (UI is not security). |
 | **Confirm destructive actions** (e.g. deactivate) | **F2**: DaisyUI **modal** + `PATCH .../deactivate` (no native `window.confirm`); backend remains authoritative. |
-| **`POST /api/v1/auth/refresh` (silent renewal)** | **H1**: `refreshInterceptor` retries the failed request once after a new access token; uses **`HttpBackend`** so refresh does not recurse; **`authErrorInterceptor`** still handles final `401` (logout + toast). |
-| **Content Security Policy (CSP)** | **H1**: Nginx `web` sends CSP + `nosniff` + `Referrer-Policy` + `Permissions-Policy`; **`style-src 'unsafe-inline'`** kept for Tailwind/Daisy patterns — tighten over time if you move to stricter styling. |
+| **`POST /api/v1/auth/refresh` (silent renewal)** | **H1**: `refreshInterceptor` retries the failed request once after a new access token; uses **`HttpBackend`** so refresh does not recurse; **`authErrorInterceptor`** still handles final `401` (logout + toast). Only a `401` on the refresh ends the session; a `429`, a `5xx` or a network failure does not. |
+| **Content Security Policy (CSP)** | **H1**: Nginx `web` sends CSP + `nosniff` + `Referrer-Policy` + `Permissions-Policy` on every answer, the SPA included. Until `v1.4.0`, only the API and Swagger sent them, because a location with its own `add_header` drops the inherited ones; **`style-src 'unsafe-inline'`** kept for Tailwind/Daisy patterns — tighten over time if you move to stricter styling. |
 
 ---
 
@@ -126,7 +126,7 @@ Aligned with [roadmap/frontend.md](roadmap/frontend.md).
 | **Headers** | CSP, `X-Content-Type-Options`, `Referrer-Policy`, etc. (often on **Nginx** `web` service). |
 | **CORS** | In Docker, UI hits same origin via proxy; direct API access is for tools — keep rules explicit if you expose API to other origins. |
 | **Dependencies** | Dependabot alerts, `npm audit` in CI, and a [monthly review](maintenance.md). |
-| **Rate limiting / WAF** | For public APIs, consider gateway limits (future hardening). |
+| **Rate limiting / WAF** | Done in nginx, per IP: see [Rate limits](#rate-limits-spec-08). |
 
 ---
 
@@ -139,12 +139,41 @@ CSRF is when another page makes your browser send a request with your cookies, w
 - **Without the header, the request passes:** it comes from curl, Postman or another client that is not a browser. A browser that does not send it (Safari before 16.4) still has the `SameSite=Lax` protection.
 - If another endpoint starts to authenticate with a cookie, add it to the matcher.
 
+### Login sessions (SPEC 08)
+
+Two tokens with two jobs. The **access token** is a 15-minute JWT that travels in every request and is checked without the database, so it cannot be revoked. The **refresh token** is used rarely, so the server looks it up each time and can revoke it.
+
+- **One login, one session**, in `iam_refresh_session`. It lasts at most 30 days, even if it is used every day. A refresh token lasts 14 days.
+- **Each refresh token works once.** A renewal returns a new one. If a used token comes back, someone may have copied it, so the server closes that session, and only that one: the demo account is shared, and one visitor must not log out the others.
+- **A margin of 10 seconds.** Two tabs can renew at the same time, and an answer can get lost. A stolen token also works during those seconds.
+- **Only the SHA-256 is stored.** The token is 32 random bytes, so a leaked database gives no usable token.
+- **Logout and a disabled account close the session on the server.** An access token that was already issued still works until it expires, 15 minutes at most.
+- **A locked account can still renew.** Otherwise, anyone could log a user out by failing logins on purpose.
+- **The client never learns why a token was rejected.** The reason goes to `app_auth_refresh_total`, and a reuse also writes a warning in the log.
+- **In the browser**, `localStorage` has `branch-hub.session.v1 = 1`, which only says that a session may exist. It holds no token.
+
+### Rate limits (SPEC 08)
+
+nginx counts the requests of each IP and answers `429` with `Retry-After` before they reach the API.
+
+| Path | Rate per IP | Burst |
+| --- | --- | --- |
+| `/api/v1/auth/login` | 10 per minute | 5 |
+| `/api/v1/auth/refresh` and `/api/v1/auth/logout`, together | 30 per minute | 10 |
+| The rest of `/api/` | 10 per second | 40 |
+
+- **The visitor's IP** comes from `CF-Connecting-IP`, which Cloudflare writes. nginx only trusts it from private networks, where `cloudflared` runs. Another container on `edge` could forge it, and they all belong to the owner.
+- **Without that header** (`http://127.0.0.1:18090`), every request counts for the address of the Docker gateway.
+- **People behind one shared IP** share its limits. An attacker with many IPv6 addresses avoids them; the lockout still protects each account, except the demo one.
+- **Not limited:** Grafana, Swagger, static files and host port 18091. The counters start from zero when nginx restarts.
+
 ### Checks in CI (SPEC 06)
 
 - **CodeQL** scans our Java and TypeScript code on every pull request, on every push to `main` and every Monday, because new queries can find problems in old code. It is not a required check. Review its findings in the Security tab.
   - On a pull request, CodeQL can leave out problems in lines the pull request does not change. The full list is the one of `main`.
 - **`npm audit --omit=dev`** reports known vulnerabilities in the production npm packages, in the summary of the `frontend` job. High and critical ones make the job fail, so they block the merge. Lower ones are only reported.
 - **Dependabot alerts** report known vulnerabilities between reviews. Dependabot opens no pull requests; [maintenance.md](maintenance.md) explains what to do with an alert.
+- **`e2e`** fails if nginx stops limiting logins, if an answer loses a security header, or if the browser reports a CSP violation (SPEC 08).
 - **Least privilege:** the workflows get a read-only token. Only `analyze` can write security results, and only `release` can write to the repository.
 - **No secrets to steal:** no workflow uses a repository secret, `pull_request_target` or a self-hosted runner, so a pull request from a fork gets neither credentials nor access to the server.
 
@@ -178,8 +207,7 @@ Visitors can sign in with a shared demo account. Its email and password are publ
 
 Known gaps, accepted for now:
 
-- **Demo vandalism and spam writes.** Any visitor can rename or add branches (offensive names stay until the next reset), and a script could create many branches in a week. The weekly reset clears them; rate limiting or moderation is a future spec.
-- **No rate limit** on the public login. Mitigation: a strong `APP_SUPER_ADMIN_PASSWORD` and Cloudflare's default protections; rate limiting is a future spec.
+- **Demo vandalism and spam writes.** Any visitor can rename or add branches (offensive names stay until the next reset), and a slow script could create many branches in a week. The rate limit slows it down and the weekly reset clears them; moderation is a future spec.
 - **Grafana data is public.** Panels show service up/down and request rates, never secrets. New panels must keep it that way.
 
 ---

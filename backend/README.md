@@ -129,7 +129,20 @@ Phase-aligned notes (Problem Details, JWT + refresh cookie, what minification do
 
 Spring does **not** serve the static UI; the **`web`** container (Nginx) does on host port **18090**. The API is also reachable **directly** on host port **18091** (`127.0.0.1` only) for tools.
 
-**Auth:** login sets HttpOnly refresh cookie; access token in response body (SPA keeps it in memory). `POST /api/v1/auth/logout` clears refresh cookie (`204`). A browser request to `POST /api/v1/auth/**` from another origin gets a `403` ([why](../docs/security.md#csrf-protection-of-the-auth-endpoints)).
+**Auth:** login sets HttpOnly refresh cookie; access token in response body (SPA keeps it in memory). `POST /api/v1/auth/logout` revokes the session, clears the refresh cookie and always answers `204`. A browser request to `POST /api/v1/auth/**` from another origin gets a `403` ([why](../docs/security.md#csrf-protection-of-the-auth-endpoints)).
+
+### Refresh sessions
+
+Each login opens a session in `iam_refresh_session`, and each renewal adds a token to it in `iam_refresh_token`. The tokens are random, work once, and only their SHA-256 is stored. `RefreshSessionPort` is the contract, and `JpaRefreshSessionAdapter` applies the rules. The model and its reasons are in [docs/security.md](../docs/security.md#login-sessions-spec-08).
+
+| Property | Variable | Default |
+| --- | --- | --- |
+| `security.jwt.expiration-seconds` | `JWT_EXPIRATION_SECONDS` | `900` (15 minutes) |
+| `security.jwt.refresh-expiration-seconds` | `JWT_REFRESH_EXPIRATION_SECONDS` | `1209600` (14 days) |
+| `security.jwt.refresh-session-max-seconds` | `JWT_REFRESH_SESSION_MAX_SECONDS` | `2592000` (30 days) |
+| `security.jwt.refresh-reuse-grace-seconds` | `JWT_REFRESH_REUSE_GRACE_SECONDS` | `10` |
+
+Compose only passes `JWT_EXPIRATION_SECONDS` to the container. To change another one there, add it to `docker-compose.yml`.
 
 ### IAM bootstrap (local)
 
@@ -185,7 +198,7 @@ Handled errors use `application/problem+json`-style bodies (`type`, `title`, `st
 
 ## Metrics (examples)
 
-`outbox_lag`, `failed_notifications_total`, `app_auth_login_total`, `app_branch_command_total`, `app_iam_admin_action_total`, `app_use_case_duration`, `app_outbox_publish_total`, `app_notification_consumer_total`, `app_demo_resets_total` (only when the demo reset is on; no dashboard panel or alert yet).
+`outbox_lag`, `failed_notifications_total`, `app_auth_login_total`, `app_auth_refresh_total` (renewals by `outcome` and `reason`; no dashboard panel or alert yet), `app_branch_command_total`, `app_iam_admin_action_total`, `app_use_case_duration`, `app_outbox_publish_total`, `app_notification_consumer_total`, `app_demo_resets_total` (only when the demo reset is on; no dashboard panel or alert yet).
 
 ## Alerting
 

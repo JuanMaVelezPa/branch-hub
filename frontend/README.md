@@ -150,7 +150,8 @@ Aligned with Angular’s deployment guide: **multi-stage image** — Node stage 
 - **Runtime:** `nginx.conf` serves `browser/` output, uses **`try_files $uri $uri/ /index.html`** for SPA deep links, and a regex location so real **`.css` / `.js`** files never fall back to `index.html` (which would break MIME types).
 - **Compose:** from the repo root, service **`web`** publishes **127.0.0.1:18090**; API **`app`** is **127.0.0.1:18091** for direct access; the UI still calls `/api` on its own origin through the nginx proxy.
 - **Proxy list:** nginx proxies `/api/`, `^~ /swagger-ui/` (prefix match so Swagger's `.js`/`.css` skip the static-asset regex), `= /swagger-ui.html`, `/v3/` and `= /actuator/health` to `app:8080`. Every other `/actuator/*` path returns 404. `X-Forwarded-Proto` keeps the incoming header when one is present (`cloudflared` sends `https`) and falls back to `$scheme`.
-- **Security headers:** `nginx.conf` sets **CSP** (strict `script-src 'self'` — theme bootstrap lives in `public/theme-init.js`, not inline in `index.html`), **X-Content-Type-Options**, **Referrer-Policy**, **Permissions-Policy**. Adjust **`connect-src`** if the browser must talk to other origins.
+- **Security headers:** `nginx.conf` sets **CSP** (strict `script-src 'self'` — theme bootstrap lives in `public/theme-init.js`, not inline in `index.html`), **X-Content-Type-Options**, **Referrer-Policy**, **Permissions-Policy**. `add_header_inherit merge` makes every location send them, even one with its own `add_header`. Adjust **`connect-src`** if the browser must talk to other origins.
+- **Rate limits:** `nginx.conf` limits the requests of each IP to `/api/`, with stricter limits for login, refresh and logout. Over the limit it answers a `429` Problem Details with `Retry-After`. The values and reasons are in [docs/security.md](../docs/security.md#rate-limits-spec-08).
 
 ```bash
 # from repository root
@@ -180,7 +181,7 @@ Defaults:
 - `E2E_USER=admin@example.com`
 - `E2E_PASSWORD=Admin_ChangeMe_2026!`
 
-The smoke verifies: login → dashboard → branches list (through `nav-branches`) → add branch → detail → edit → deactivate. The admin smoke signs in, opens the admin area through `nav-admin` and creates a user. Both run at the Desktop Chrome viewport, so the full tables render. The screenshot capture is described in [Screenshots for design review](#screenshots-for-design-review).
+The smoke verifies: login → dashboard → branches list (through `nav-branches`) → add branch → detail → edit → deactivate → profile. It also reloads the page to check that the session is restored, and checks that a visitor who never logged in sends no renewal. The admin smoke signs in, opens the admin area through `nav-admin` and creates a user. Both use the `test` of `e2e/csp-test.ts`, which fails if the browser reports a CSP violation. The login limit also applies here: after 6 quick logins, wait a few seconds. Both run at the Desktop Chrome viewport, so the full tables render. The screenshot capture is described in [Screenshots for design review](#screenshots-for-design-review).
 
 Playwright does not support every Linux distribution. On one it does not support, run the suites in the official image that matches the installed version, against the Compose stack:
 
@@ -193,7 +194,7 @@ docker run --rm --network host --ipc=host --user "$(id -u):$(id -g)" -e HOME=/tm
 
 ### In CI
 
-On every pull request, the `frontend` job builds the SPA and runs the unit tests on Node 26, the version of the `Dockerfile`. Its summary shows `npm audit --omit=dev`, and high or critical findings make it fail. The `e2e` job runs both smoke suites against a stack it starts itself. When it fails, it prints the Compose logs and uploads the screenshots, videos and traces as the `playwright-results` artifact.
+On every pull request, the `frontend` job builds the SPA and runs the unit tests on Node 26, the version of the `Dockerfile`. Its summary shows `npm audit --omit=dev`, and high or critical findings make it fail. The `e2e` job runs both smoke suites against a stack it starts itself, and then checks the login limit and the security headers. When it fails, it prints the Compose logs and uploads the screenshots, videos and traces as the `playwright-results` artifact.
 
 The jobs run on `ubuntu-26.04`, pinned because Playwright can take a while to support a new Ubuntu release.
 
@@ -272,7 +273,7 @@ The `e2e` job in CI regenerates this file from the API and fails if it differs f
 - **F1:** login + paged branch list + create branch; theme + locale; OpenAPI typings + `ApiPaths`; unit tests + smoke E2E.
 - **F2:** branch **detail** (`/branches/:id`), **edit** (`/branches/:id/edit`), **deactivate** (confirm + PATCH); smoke E2E covers the full flow.
 - **IAM1 profile (v1.1):** **`/me`** — current user from `GET /api/v1/me` (shell nav **Profile** / **Perfil**).
-- **H1:** **`refreshInterceptor`** (401 → cookie refresh → one retry); Nginx **CSP** + headers; **`public/theme-init.js`** for FOUC under CSP.
+- **H1:** **`refreshInterceptor`** (401 → cookie refresh → one retry; only a `401` on the refresh ends the session); Nginx **CSP** + headers; **`public/theme-init.js`** for FOUC under CSP.
 - Quality gate: `npm test`, `npm run test:e2e:smoke`, and `npm run openapi:generate` (with backend up) when the contract changes.
 
 ## Folder layout
@@ -302,5 +303,7 @@ src/app/
 - **List UI:** default `sort=code,asc`; `list()` cancels the in-flight request (`switchMap` + `takeUntilDestroyed`); hide `app-page-nav` when `totalElements === 0`; sortable headers: `app-sortable-th` + `shared/util/table-sort.ts`.
 - Create: `POST /api/v1/branches` (`CreateBranchRequest`).
 - Detail / update / deactivate: `GET|PUT /api/v1/branches/{id}`, `PATCH .../deactivate`.
-- Login / logout / refresh: `POST /api/v1/auth/login|logout|refresh` — JWT kept in memory; refresh through the HttpOnly cookie.
+- Login / logout / refresh: `POST /api/v1/auth/login|logout|refresh` — JWT kept in memory; refresh through the HttpOnly cookie. `SessionRefreshService` sends at most one renewal at a time.
+- Reload: `SessionRestoreService` renews once before the first route, for up to 5 seconds, and only if `localStorage` has `branch-hub.session.v1`. That key says that a session may exist; it holds no token.
+- A `429` shows the `tooManyRequests` message (`en` and `es`) through `problemDetailMessage`.
 - Public demo: `GET /api/v1/public/demo` (no auth) → `DemoAccess` (`email`, `password`, `grafanaUrl`), or 404 when the demo is off (`ApiPaths.publicDemo`).

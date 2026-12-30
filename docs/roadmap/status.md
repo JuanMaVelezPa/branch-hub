@@ -25,7 +25,7 @@ Work landed **out of strict wave order** in places (e.g. **F3** and **IAM2** shi
 | **v1.1** | 1 | **IAM1** | **Done** — email/password identity, lockout, **`GET /api/v1/me`** + SPA **`/me`**; phone/OAuth → **IAM4**. |
 | **v1.2** | 2 | **IAM2** (admin API + admin UI) | **Done** (super-admin IAM + audit read + method security). Optional multi-app scope remains YAGNI. |
 | **v1.3** | 3 | **F3** | **Done** |
-| **v1.4** | 4 | **IAM3** | Not started |
+| **v1.4** | 4 | **IAM3** | **In progress**: refresh rotation, server-side sessions and rate limits in `v1.4.0` (SPEC 08). Pending: session list, MFA, security emails |
 | **v1.5** | 5 | **IAM4** | Not started (forgot password, OTP, **phone**, Google OAuth, …) |
 | **v1.6** | 6 | **IAM5** | Not started |
 | **v1.7** | 7 | **IAM6** | Not started |
@@ -79,13 +79,15 @@ Single code **IAM2** = **wave 2 (v1.2)**: backend admin endpoints **and** Angula
 1. **v1.1** is **closed** (tag **`v1.1.0`** — see [CHANGELOG.md](../../CHANGELOG.md)).
 2. **v1.2 (IAM2) for this repo:** closed with **method security** + **audit log read** + admin UI; multi-app IAM remains an optional extension.
 3. **IAM2 polish (optional):** **change-password** if you add the API; keep register/OAuth/phone aligned with **IAM4**.
-4. Then **IAM3** (refresh rotation, rate limits, MFA, …) per [evolution.md](evolution.md).
+4. Then the rest of **IAM3** (session list and "log out everywhere", MFA, security emails) per [evolution.md](evolution.md).
 
 ### Progress note (recent delivery)
 
-- **SPEC 08 — Continuous deployment: discarded** (2026-12-29, never written). SPEC 06 and SPEC 07 planned it: GitHub would publish images to GHCR and the server would pull them. There is one server and one maintainer, and the server already builds the images from its own checkout, so a registry and a deploy agent would add parts to maintain without solving a real problem. Deploying stays [manual](../getting-started.md#deploy-a-new-version), from `main`. Reconsider it if deploys become frequent or the demo moves to another server.
+- **SPEC 08 — Refresh token rotation and rate limits** (last done item): login sessions live in PostgreSQL (`V2__refresh_sessions.sql`), with single-use refresh tokens, reuse detection and a 30-day maximum. Logout and a disabled account close the session on the server, and the access token lasts 15 minutes. The SPA restores the session on reload and keeps it when a renewal fails for a reason other than `401`. nginx limits the requests of each IP and now sends its security headers on the SPA too. New metric `app_auth_refresh_total`. Release: `v1.4.0`, which opens IAM3 and does not close it. **Next: the rest of IAM3**, see [evolution.md](evolution.md) and [security §7](../security.md#login-sessions-spec-08).
 
-- **SPEC 07 — Stack version upgrades** (last done item): Spring Boot 4.2 with Jackson 3, Gradle 9.9, Angular 22, TypeScript 6, Node 26, PostgreSQL 19, Kafka 4.4, Prometheus 3, Grafana 13 and nginx 1.30. CI runs on `ubuntu-26.04` and blocks high and critical vulnerabilities in production npm packages. The `timestamp` of `401` and `403` errors is now ISO-8601, like in every other error. A [monthly review](../maintenance.md) and Dependabot alerts keep the versions current. Release: `v1.3.1`. **Next: IAM3 (v1.4)**, see [evolution.md](evolution.md).
+- **Continuous deployment: discarded** (2026-12-29, never written). It was planned as SPEC 08, and that number was reused for the spec above. SPEC 06 and SPEC 07 planned it: GitHub would publish images to GHCR and the server would pull them. There is one server and one maintainer, and the server already builds the images from its own checkout, so a registry and a deploy agent would add parts to maintain without solving a real problem. Deploying stays [manual](../getting-started.md#deploy-a-new-version), from `main`. Reconsider it if deploys become frequent or the demo moves to another server.
+
+- **SPEC 07 — Stack version upgrades**: Spring Boot 4.2 with Jackson 3, Gradle 9.9, Angular 22, TypeScript 6, Node 26, PostgreSQL 19, Kafka 4.4, Prometheus 3, Grafana 13 and nginx 1.30. CI runs on `ubuntu-26.04` and blocks high and critical vulnerabilities in production npm packages. The `timestamp` of `401` and `403` errors is now ISO-8601, like in every other error. A [monthly review](../maintenance.md) and Dependabot alerts keep the versions current. Release: `v1.3.1`.
 
 - **SPEC 06 — Continuous integration**: GitHub Actions runs `backend`, `frontend`, `config` and `e2e` on every pull request and every push to `main`, and the `main-protection` ruleset requires them. `e2e` starts the stack with Compose, checks the OpenAPI contract and runs both Playwright smoke suites. CodeQL scans Java and TypeScript, and a pushed `vX.Y.Z` tag publishes a GitHub Release from the changelog. First release: `v1.3.0`. See [getting started](../getting-started.md#continuous-integration) and [security §7](../security.md#checks-in-ci-spec-06).
 

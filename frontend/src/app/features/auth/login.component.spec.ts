@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiPaths } from '../../core/api/api-paths';
 import { API_BASE_URL } from '../../core/config/api-base-url.token';
 import { demoQueryKeys } from '../../core/demo/demo-query.keys';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { createAppQueryClient } from '../../core/query/query-client.factory';
 import { LoginComponent } from './login.component';
 
@@ -136,5 +137,38 @@ describe('LoginComponent demo card', () => {
     expect(fixture.componentInstance.error()).toBeTruthy();
     expect((query('login-submit') as HTMLButtonElement).disabled).toBe(false);
     httpMock.expectNone(ApiPaths.authLogin);
+  });
+});
+
+describe('LoginComponent rate limit', () => {
+  afterEach(() => localStorage.clear());
+
+  it.each([
+    ['en', 'Too many requests. Wait a moment and retry.'],
+    ['es', 'Demasiadas solicitudes. Espera un momento y reintenta.'],
+  ] as const)('shows the 429 message in %s', async (locale, message) => {
+    const queryClient = createAppQueryClient();
+    await TestBed.configureTestingModule({
+      imports: [LoginComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideTanStackQuery(queryClient),
+        { provide: API_BASE_URL, useValue: '' },
+      ],
+    }).compileComponents();
+    await TestBed.inject(I18nService).setLocale(locale);
+    const fixture = TestBed.createComponent(LoginComponent);
+    fixture.componentInstance.form.setValue({ username: 'a@example.com', password: 'secret' });
+
+    fixture.componentInstance.submit();
+    TestBed.inject(HttpTestingController)
+      .expectOne(ApiPaths.authLogin)
+      .flush({ detail: 'nginx text' }, { status: 429, statusText: 'Too Many Requests' });
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(message);
+    queryClient.clear();
   });
 });

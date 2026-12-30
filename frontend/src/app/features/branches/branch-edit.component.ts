@@ -63,7 +63,7 @@ export class BranchEditComponent {
       return this.i18n.t('branchNotFound');
     }
     const err = this.branchQuery.error();
-    return err ? problemDetailMessage(err) : null;
+    return err ? problemDetailMessage(err, this.i18n) : null;
   });
   readonly loading = computed(() => !!this.idSignal() && this.branchQuery.isPending());
 
@@ -115,7 +115,7 @@ export class BranchEditComponent {
           this.ui.success(this.i18n.t('toastChangesSaved'));
           void this.router.navigate(['/branches', id]);
         },
-        error: (err) => this.saveError.set(problemDetailMessage(err)),
+        error: (err) => this.saveError.set(problemDetailMessage(err, this.i18n)),
       });
   }
 }

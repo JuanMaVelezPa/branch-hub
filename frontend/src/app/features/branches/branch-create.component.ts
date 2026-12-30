@@ -56,7 +56,7 @@ export class BranchCreateComponent {
           this.ui.success(this.i18n.t('toastBranchAdded'));
           void this.router.navigateByUrl('/branches');
         },
-        error: (err) => this.error.set(problemDetailMessage(err)),
+        error: (err) => this.error.set(problemDetailMessage(err, this.i18n)),
       });
   }
 }

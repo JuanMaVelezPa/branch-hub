@@ -68,7 +68,7 @@ export class BranchListComponent {
   readonly loading = computed(() => this.listQuery.isPending());
   readonly error = computed(() => {
     const err = this.listQuery.error();
-    return err ? problemDetailMessage(err) : null;
+    return err ? problemDetailMessage(err, this.i18n) : null;
   });
   readonly data = computed(() => this.listQuery.data() ?? null);
 

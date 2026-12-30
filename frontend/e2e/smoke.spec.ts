@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './csp-test';
 
 test('smoke: login -> dashboard -> list -> create branch', async ({ page }) => {
   const uniqueCode = `BR-${Date.now()}`;
@@ -55,6 +55,12 @@ test('smoke: login -> dashboard -> list -> create branch', async ({ page }) => {
   await expect(page.getByTestId('branch-detail-deactivate-confirm')).toBeVisible();
   await page.getByTestId('branch-detail-deactivate-confirm').click();
   await expect(page.getByTestId('branch-detail-deactivate')).toHaveCount(0);
+
+  await page.getByTestId('nav-profile').click();
+  await expect(page).toHaveURL(/\/me$/);
+  await expect(
+    page.getByRole('main').getByText(process.env.E2E_USER ?? 'admin@example.com', { exact: true }),
+  ).toBeVisible();
 });
 
 test('smoke: a visitor who never logged in sends no renewal', async ({ page }) => {

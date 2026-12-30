@@ -10,7 +10,7 @@
     <div class="min-w-0 max-w-[40rem]">
       @if (summaryError()) {
         <div class="flex flex-col items-start gap-3">
-          <app-inline-alert [message]="i18n.t('dashboardSummaryError')" variant="error" />
+          <app-inline-alert [message]="summaryErrorMessage()" variant="error" />
           <button type="button" class="btn btn-sm border-rule bg-surface" (click)="retrySummary()">{{ i18n.t('retry') }}</button>
         </div>
       } @else if (summaryLoading()) {
@@ -66,7 +66,7 @@
 
       @if (activityQuery.isError()) {
         <div class="flex flex-col items-start gap-3">
-          <app-inline-alert [message]="i18n.t('dashboardActivityError')" variant="error" />
+          <app-inline-alert [message]="activityErrorMessage()" variant="error" />
           <button type="button" class="btn btn-sm border-rule bg-surface" (click)="retryActivity()">{{ i18n.t('retry') }}</button>
         </div>
       } @else if (activityQuery.isPending()) {
