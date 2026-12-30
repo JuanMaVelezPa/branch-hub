@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 
 /** Outline paths on a 24×24 grid (Heroicons-style, MIT), stroked with `currentColor`. */
 const ICON_PATHS = {
@@ -36,6 +36,7 @@ export type IconName = keyof typeof ICON_PATHS;
 
 /** Minimal inline SVG icons. Use `currentColor` for theme-aware strokes. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-icon',
   templateUrl: './icon.component.html',
   host: { class: 'inline-flex shrink-0 items-center justify-center' },

@@ -1,4 +1,4 @@
-import { Component, inject, input } from '@angular/core';
+import { Component, inject, input, ChangeDetectionStrategy } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { UserPreferencesService } from '../../../core/preferences/user-preferences.service';
@@ -10,6 +10,7 @@ import { LanguageSwitcherComponent } from '../language-switcher/language-switche
  * Gear menu (login) or account menu (shell topbar): language and theme. Logout is a separate topbar action.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-settings-dropdown',
   imports: [IconComponent, LanguageSwitcherComponent, DisplayUsernamePipe],
   templateUrl: './settings-dropdown.component.html',

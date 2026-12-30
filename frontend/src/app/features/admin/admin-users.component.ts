@@ -1,5 +1,5 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
-import { Component, ElementRef, afterNextRender, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, afterNextRender, computed, effect, inject, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { QueryClient, injectQuery } from '@tanstack/angular-query-experimental';
 import { finalize, lastValueFrom } from 'rxjs';
@@ -33,6 +33,7 @@ import { formatSortQuery, toggleTableSort, type SortDirection } from '../../shar
 import { isValidEmail, isValidPassword } from '../../core/validation/account-validation';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-admin-users',
   imports: [
     DatePipe,

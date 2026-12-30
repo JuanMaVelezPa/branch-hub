@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { I18nService } from '../../../core/i18n/i18n.service';
 
 /**
@@ -6,6 +6,7 @@ import { I18nService } from '../../../core/i18n/i18n.service';
  * Page count is derived as `ceil(totalElements / pageSize)` so the summary stays consistent even if API `totalPages` drifts.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-page-nav',
   templateUrl: './page-nav.component.html',
 })

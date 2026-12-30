@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { QueryClient } from '@tanstack/angular-query-experimental';
@@ -13,6 +13,7 @@ import { InlineAlertComponent } from '../../shared/ui/inline-alert/inline-alert.
 import { LoadingSpinnerComponent } from '../../shared/ui/loading-spinner/loading-spinner.component';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-branch-create',
   imports: [
     ReactiveFormsModule,

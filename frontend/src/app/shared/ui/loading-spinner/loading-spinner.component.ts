@@ -1,7 +1,8 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 
 /** DaisyUI spinner; use inside buttons, overlays, or {@link LoadingStateComponent}. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-loading-spinner',
   template: `<span [class]="spinnerClass()" aria-hidden="true"></span>`,
   host: { class: 'inline-flex shrink-0 items-center justify-center' },

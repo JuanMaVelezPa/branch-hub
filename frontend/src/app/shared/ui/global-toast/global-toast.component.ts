@@ -1,9 +1,10 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { UiFeedbackService, UiToast } from '../../../core/ui-feedback/ui-feedback.service';
 import { IconComponent } from '../icon/icon.component';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-global-toast',
   imports: [IconComponent],
   templateUrl: './global-toast.component.html',

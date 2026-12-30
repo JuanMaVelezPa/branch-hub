@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { injectQuery } from '@tanstack/angular-query-experimental';
 import { lastValueFrom } from 'rxjs';
@@ -18,6 +18,7 @@ import { SM_UP, injectMediaQuery } from '../../shared/util/media-query';
 import { formatSortQuery, toggleTableSort, type SortDirection } from '../../shared/util/table-sort';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-branch-list',
   imports: [
     RouterLink,

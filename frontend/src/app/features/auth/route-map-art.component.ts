@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 
 /**
  * Login brand panel drawing: a route map built from the logo's motif (an origin diamond whose route
@@ -9,6 +9,7 @@ import { Component } from '@angular/core';
  * Purely decorative: hidden from assistive tech.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-route-map-art',
   host: { class: 'flex items-center justify-center', 'aria-hidden': 'true' },
   styles: `

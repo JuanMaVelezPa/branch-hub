@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 
 /**
  * Branch Hub mark: an origin diamond whose route splits into two stops (the "branching node" motif).
@@ -6,6 +6,7 @@ import { Component, input } from '@angular/core';
  * Keep the geometry in sync with `public/favicon.svg` and the login route-map drawing.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-logo',
   host: { class: 'inline-flex shrink-0 items-center gap-2' },
   template: `

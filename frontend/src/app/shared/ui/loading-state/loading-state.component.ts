@@ -1,9 +1,10 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { LoadingSpinnerComponent } from '../loading-spinner/loading-spinner.component';
 
 export type LoadingSkeletonPreset = 'none' | 'table' | 'card' | 'form';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-loading-state',
   imports: [LoadingSpinnerComponent],
   templateUrl: './loading-state.component.html',

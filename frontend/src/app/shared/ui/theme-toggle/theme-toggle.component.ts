@@ -1,8 +1,9 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { UserPreferencesService } from '../../../core/preferences/user-preferences.service';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-theme-toggle',
   templateUrl: './theme-toggle.component.html',
 })
