@@ -1,6 +1,6 @@
 # SPEC 07 — Stack version upgrades
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 02, SPEC 04, SPEC 06
 > **Related:** SPEC 08 (continuous deployment, planned)
 > **Date:** 2026-12-29
@@ -186,22 +186,22 @@ It also states the rule: patches and minors go in one monthly pull request, and 
 
 ## Acceptance criteria
 
-- [ ] Every version in [Target versions](#target-versions) is in the files the table names, or a newer patch of it.
-- [ ] `./gradlew clean test` passes on PostgreSQL 19, with at least the 101 current tests.
-- [ ] No file in `backend/src` imports `com.fasterxml.jackson.databind` or `com.fasterxml.jackson.datatype`.
-- [ ] A `401` and a `403` from the API have an ISO-8601 `timestamp`, and a test checks it.
-- [ ] `npm ci` works without `--force` or `--legacy-peer-deps`.
-- [ ] `npm run build` prints no budget warning, and at least the 62 current unit tests pass.
-- [ ] `npm audit --omit=dev` reports 0 vulnerabilities.
-- [ ] A high or critical production vulnerability makes the `frontend` job fail. Lower ones only appear in the summary.
-- [ ] `backend`, `frontend`, `config` and `e2e` pass on `ubuntu-26.04`, and `e2e` runs both Playwright suites.
-- [ ] After the restore, the four row counts match the ones taken before the dump.
-- [ ] On the published demo, `SELECT version()` answers PostgreSQL 19, and all eight containers are healthy.
-- [ ] The demo account logs in on `code-branchhub.jotaeme.dev` and creates a branch, and the consumer processes its event.
-- [ ] Every Prometheus target is up, and the Grafana panels show data to an anonymous visitor.
-- [ ] `docs/maintenance.md` exists and `docs/README.md` links to it.
-- [ ] Dependabot alerts are on, and Dependabot opens no pull request.
-- [ ] The tag `v1.3.1` has a GitHub Release whose notes equal its section of `CHANGELOG.md`.
+- [x] Every version in [Target versions](#target-versions) is in the files the table names, or a newer patch of it.
+- [x] `./gradlew clean test` passes on PostgreSQL 19, with at least the 101 current tests.
+- [x] No file in `backend/src` imports `com.fasterxml.jackson.databind` or `com.fasterxml.jackson.datatype`.
+- [x] A `401` and a `403` from the API have an ISO-8601 `timestamp`, and a test checks it.
+- [x] `npm ci` works without `--force` or `--legacy-peer-deps`.
+- [x] `npm run build` prints no budget warning, and at least the 62 current unit tests pass.
+- [x] `npm audit --omit=dev` reports 0 vulnerabilities.
+- [x] A high or critical production vulnerability makes the `frontend` job fail. Lower ones only appear in the summary.
+- [x] `backend`, `frontend`, `config` and `e2e` pass on `ubuntu-26.04`, and `e2e` runs both Playwright suites.
+- [x] After the restore, the four row counts match the ones taken before the dump.
+- [x] On the published demo, `SELECT version()` answers PostgreSQL 19, and all eight containers are healthy.
+- [x] The demo account logs in on `code-branchhub.jotaeme.dev` and creates a branch, and the consumer processes its event.
+- [x] Every Prometheus target is up, and the Grafana panels show data to an anonymous visitor.
+- [x] `docs/maintenance.md` exists and `docs/README.md` links to it.
+- [x] Dependabot alerts are on, and Dependabot opens no pull request.
+- [x] The tag `v1.3.1` has a GitHub Release whose notes equal its section of `CHANGELOG.md`.
 
 ## Decisions taken and discarded
 
