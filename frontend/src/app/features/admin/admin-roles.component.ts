@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { injectQuery } from '@tanstack/angular-query-experimental';
 import { lastValueFrom } from 'rxjs';
 import { AdminApiService } from '../../core/admin/admin-api.service';
@@ -10,6 +10,7 @@ import { LoadingStateComponent } from '../../shared/ui/loading-state/loading-sta
 import { AdminSubnavComponent } from './admin-subnav.component';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-admin-roles',
   imports: [InlineAlertComponent, LoadingStateComponent, AdminSubnavComponent],
   templateUrl: './admin-roles.component.html',

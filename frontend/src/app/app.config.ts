@@ -1,4 +1,4 @@
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import {
   ApplicationConfig,
   inject,
@@ -36,6 +36,7 @@ export const appConfig: ApplicationConfig = {
     provideTanStackQuery(createAppQueryClient()),
     // Order matters: outgoing api → authError → refresh → HttpClient; incoming refresh runs first on errors (401 → cookie refresh + retry).
     provideHttpClient(
+      withXhr(),
       withInterceptors([apiInterceptor, authErrorInterceptor, refreshInterceptor]),
     ),
   ],

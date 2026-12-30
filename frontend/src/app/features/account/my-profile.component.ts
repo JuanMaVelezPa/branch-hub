@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { injectQuery } from '@tanstack/angular-query-experimental';
 import { lastValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
@@ -11,6 +11,7 @@ import { LoadingStateComponent } from '../../shared/ui/loading-state/loading-sta
 import { StatusMarkerComponent } from '../../shared/ui/status-marker/status-marker.component';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-my-profile',
   imports: [DatePipe, InlineAlertComponent, LoadingStateComponent, StatusMarkerComponent],
   templateUrl: './my-profile.component.html',

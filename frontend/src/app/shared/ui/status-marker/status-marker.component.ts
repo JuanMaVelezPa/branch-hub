@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 
 /**
  * Status as color plus text (design rule 7): a route-green marker for the normal state and an amber
@@ -6,6 +6,7 @@ import { Component, computed, input } from '@angular/core';
  * ink outline so it still reaches 3:1 against white surfaces; the word always carries the meaning.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-status-marker',
   host: { class: 'inline-flex items-center gap-2' },
   template: `

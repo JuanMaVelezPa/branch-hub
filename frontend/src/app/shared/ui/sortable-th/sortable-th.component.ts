@@ -1,9 +1,10 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { IconComponent } from '../icon/icon.component';
 
 /** Clickable column header for server-side sort; parent applies `toggleTableSort` and reloads. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-sortable-th',
   imports: [IconComponent],
   templateUrl: './sortable-th.component.html',

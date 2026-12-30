@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { injectQuery } from '@tanstack/angular-query-experimental';
 import { lastValueFrom } from 'rxjs';
@@ -41,6 +41,7 @@ export interface ActivityItem {
  * roles, so an APP_ADMIN never calls `/api/v1/admin/**`.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-dashboard',
   imports: [DatePipe, RouterLink, IconComponent, InlineAlertComponent],
   templateUrl: './dashboard.component.html',

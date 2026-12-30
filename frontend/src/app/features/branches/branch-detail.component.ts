@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { QueryClient, injectQuery } from '@tanstack/angular-query-experimental';
@@ -16,6 +16,7 @@ import { LoadingStateComponent } from '../../shared/ui/loading-state/loading-sta
 import { StatusMarkerComponent } from '../../shared/ui/status-marker/status-marker.component';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-branch-detail',
   imports: [RouterLink, InlineAlertComponent, LoadingStateComponent, DatePipe, StatusMarkerComponent],
   templateUrl: './branch-detail.component.html',

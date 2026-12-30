@@ -1,6 +1,7 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-inline-alert',
   // Renders nothing when there is no message; hide the empty host so parent flex gaps collapse.
   host: { class: 'block empty:hidden' },

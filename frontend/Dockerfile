@@ -1,4 +1,4 @@
-FROM node:22-bookworm-slim AS build
+FROM node:26-bookworm-slim AS build
 WORKDIR /app
 
 # Production image build must compile global CSS (Tailwind/PostCSS). npm skips devDependencies when NODE_ENV=production.
