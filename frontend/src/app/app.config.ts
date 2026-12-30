@@ -9,6 +9,7 @@ import { provideRouter, withNavigationErrorHandler } from '@angular/router';
 import { provideTanStackQuery } from '@tanstack/angular-query-experimental';
 
 import { routes } from './app.routes';
+import { SessionRestoreService } from './core/auth/session-restore.service';
 import { API_BASE_URL } from './core/config/api-base-url.token';
 import { I18nService } from './core/i18n/i18n.service';
 import { apiInterceptor } from './core/interceptors/api.interceptor';
@@ -24,7 +25,10 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideAppInitializer(() => {
       inject(UserPreferencesService).initialize();
-      return inject(I18nService).initialize();
+      return Promise.all([
+        inject(I18nService).initialize(),
+        inject(SessionRestoreService).restore(),
+      ]);
     }),
     provideRouter(
       routes,

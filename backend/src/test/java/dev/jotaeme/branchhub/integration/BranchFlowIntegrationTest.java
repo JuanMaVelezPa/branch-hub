@@ -133,6 +133,8 @@ class BranchFlowIntegrationTest extends AbstractPostgresIntegrationTest {
                 "test-secret-test-secret-test-secret-123",
                 3600,
                 7200,
+                2592000,
+                10,
                 "REFRESH_TOKEN"));
         return jwt.issueAccessToken(UUID.fromString("00000000-0000-0000-0000-000000000010").toString(), List.of("APP_ADMIN"));
     }

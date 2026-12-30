@@ -2,13 +2,17 @@ package dev.jotaeme.branchhub.application.security.usecase;
 
 import dev.jotaeme.branchhub.application.common.exception.UnprocessableEntityException;
 import dev.jotaeme.branchhub.application.security.model.AuthenticateCommand;
+import dev.jotaeme.branchhub.application.security.model.IssuedRefreshToken;
 import dev.jotaeme.branchhub.application.security.model.UserAccount;
 import dev.jotaeme.branchhub.application.security.port.LoginAttemptPort;
+import dev.jotaeme.branchhub.application.security.port.RefreshSessionPort;
 import dev.jotaeme.branchhub.application.security.port.TokenProviderPort;
 import dev.jotaeme.branchhub.application.security.port.UserCredentialsPort;
 import dev.jotaeme.branchhub.application.security.port.UserDirectoryPort;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -37,12 +41,12 @@ class AuthenticateUserUseCaseTest {
                 successes.incrementAndGet();
             }
         };
-        AuthenticateUserUseCase useCase = new AuthenticateUserUseCase(credentials, tokenProvider, directory, loginAttempts);
+        AuthenticateUserUseCase useCase = new AuthenticateUserUseCase(credentials, tokenProvider, directory, loginAttempts, testSessions());
 
         var result = useCase.execute(new AuthenticateCommand("admin", "admin123"));
 
         assertEquals("token-for-" + ADMIN_ID, result.token());
-        assertEquals("refresh-for-" + ADMIN_ID, result.refreshToken());
+        assertEquals("refresh-for-" + ADMIN_ID, result.refreshToken().value());
         assertEquals(1, successes.get());
     }
 
@@ -62,7 +66,7 @@ class AuthenticateUserUseCaseTest {
             public void onSuccessfulLogin(String email) {
             }
         };
-        AuthenticateUserUseCase useCase = new AuthenticateUserUseCase(credentials, tokenProvider, directory, loginAttempts);
+        AuthenticateUserUseCase useCase = new AuthenticateUserUseCase(credentials, tokenProvider, directory, loginAttempts, testSessions());
 
         assertThrows(UnprocessableEntityException.class, () -> useCase.execute(new AuthenticateCommand("admin", "wrong")));
         assertEquals("admin", failedFor.get());
@@ -74,7 +78,7 @@ class AuthenticateUserUseCaseTest {
         TokenProviderPort tokenProvider = testTokenProvider();
         UserDirectoryPort directory = testDirectory();
         LoginAttemptPort loginAttempts = noopLoginAttempts();
-        AuthenticateUserUseCase useCase = new AuthenticateUserUseCase(credentials, tokenProvider, directory, loginAttempts);
+        AuthenticateUserUseCase useCase = new AuthenticateUserUseCase(credentials, tokenProvider, directory, loginAttempts, testSessions());
 
         assertThrows(NullPointerException.class, () -> useCase.execute(null));
     }
@@ -91,6 +95,13 @@ class AuthenticateUserUseCaseTest {
         };
     }
 
+    private static RefreshSessionPort testSessions() {
+        RefreshSessionPort sessions = Mockito.mock(RefreshSessionPort.class);
+        Mockito.when(sessions.open(ADMIN_ID))
+                .thenReturn(new IssuedRefreshToken("refresh-for-" + ADMIN_ID, Instant.now().plusSeconds(60)));
+        return sessions;
+    }
+
     private TokenProviderPort testTokenProvider() {
         return new TokenProviderPort() {
             @Override
@@ -99,17 +110,7 @@ class AuthenticateUserUseCaseTest {
             }
 
             @Override
-            public String issueRefreshToken(String subject, List<String> roles) {
-                return "refresh-for-" + subject;
-            }
-
-            @Override
             public String extractSubjectFromAccessToken(String token) {
-                return "admin";
-            }
-
-            @Override
-            public String extractSubjectFromRefreshToken(String token) {
                 return "admin";
             }
         };
@@ -120,7 +121,7 @@ class AuthenticateUserUseCaseTest {
             @Override
             public Optional<UserAccount> findByEmail(String email) {
                 if ("admin".equals(email)) {
-                    return Optional.of(new UserAccount(ADMIN_ID, List.of("APP_ADMIN")));
+                    return Optional.of(new UserAccount(ADMIN_ID, List.of("APP_ADMIN"), true));
                 }
                 return Optional.empty();
             }
@@ -128,7 +129,7 @@ class AuthenticateUserUseCaseTest {
             @Override
             public Optional<UserAccount> findById(UUID id) {
                 if (ADMIN_ID.equals(id)) {
-                    return Optional.of(new UserAccount(ADMIN_ID, List.of("APP_ADMIN")));
+                    return Optional.of(new UserAccount(ADMIN_ID, List.of("APP_ADMIN"), true));
                 }
                 return Optional.empty();
             }

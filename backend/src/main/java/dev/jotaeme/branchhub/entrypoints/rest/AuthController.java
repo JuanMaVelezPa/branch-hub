@@ -1,9 +1,14 @@
 package dev.jotaeme.branchhub.entrypoints.rest;
 
+import dev.jotaeme.branchhub.application.security.exception.RefreshRejectedException;
 import dev.jotaeme.branchhub.application.security.model.AuthResult;
 import dev.jotaeme.branchhub.application.security.model.AuthenticateCommand;
+import dev.jotaeme.branchhub.application.security.model.IssuedRefreshToken;
+import dev.jotaeme.branchhub.application.security.model.RefreshRenewal.Reason;
+import dev.jotaeme.branchhub.application.security.model.RefreshResult;
 import dev.jotaeme.branchhub.application.security.model.RefreshTokenCommand;
 import dev.jotaeme.branchhub.application.security.usecase.AuthenticateUserUseCase;
+import dev.jotaeme.branchhub.application.security.usecase.LogoutUseCase;
 import dev.jotaeme.branchhub.application.security.usecase.RefreshTokenUseCase;
 import dev.jotaeme.branchhub.infrastructure.observability.AppMetrics;
 import dev.jotaeme.branchhub.infrastructure.security.JwtProperties;
@@ -24,12 +29,17 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Locale;
+
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AuthController {
     private static final String REFRESH_AUTH_USE_CASE = "refresh_token";
     private final AuthenticateUserUseCase authenticateUserUseCase;
     private final RefreshTokenUseCase refreshTokenUseCase;
+    private final LogoutUseCase logoutUseCase;
     private final JwtProperties jwtProperties;
     private final AppMetrics appMetrics;
     private final boolean secureCookies;
@@ -37,11 +47,13 @@ public class AuthController {
     public AuthController(
             AuthenticateUserUseCase authenticateUserUseCase,
             RefreshTokenUseCase refreshTokenUseCase,
+            LogoutUseCase logoutUseCase,
             JwtProperties jwtProperties,
             AppMetrics appMetrics,
             @Value("${security.cookies.secure:false}") boolean secureCookies) {
         this.authenticateUserUseCase = authenticateUserUseCase;
         this.refreshTokenUseCase = refreshTokenUseCase;
+        this.logoutUseCase = logoutUseCase;
         this.jwtProperties = jwtProperties;
         this.appMetrics = appMetrics;
         this.secureCookies = secureCookies;
@@ -70,10 +82,16 @@ public class AuthController {
         Timer.Sample sample = appMetrics.startSample();
         try {
             String refreshToken = extractRefreshTokenFromCookies(request);
-            AuthResult result = refreshTokenUseCase.execute(new RefreshTokenCommand(refreshToken));
-            addRefreshCookie(response, result.refreshToken());
+            RefreshResult result = refreshTokenUseCase.execute(new RefreshTokenCommand(refreshToken));
+            addRefreshCookie(response, result.tokens().refreshToken());
+            appMetrics.incrementAuthRefresh("success", tag(result.reason()));
             appMetrics.recordUseCaseDuration(sample, REFRESH_AUTH_USE_CASE, "success");
-            return new LoginResponse(result.token());
+            return new LoginResponse(result.tokens().token());
+        } catch (RefreshRejectedException exception) {
+            clearRefreshCookie(response);
+            appMetrics.incrementAuthRefresh("failure", tag(exception.reason()));
+            appMetrics.recordUseCaseDuration(sample, REFRESH_AUTH_USE_CASE, "failure");
+            throw exception;
         } catch (RuntimeException exception) {
             appMetrics.recordUseCaseDuration(sample, REFRESH_AUTH_USE_CASE, "failure");
             throw exception;
@@ -81,18 +99,19 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(HttpServletResponse response) {
+    public ResponseEntity<Void> logout(HttpServletRequest request, HttpServletResponse response) {
         clearRefreshCookie(response);
+        logoutUseCase.execute(extractRefreshTokenFromCookies(request));
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 
-    private void addRefreshCookie(HttpServletResponse response, String refreshToken) {
-        ResponseCookie cookie = ResponseCookie.from(jwtProperties.refreshCookieName(), refreshToken)
+    private void addRefreshCookie(HttpServletResponse response, IssuedRefreshToken refreshToken) {
+        ResponseCookie cookie = ResponseCookie.from(jwtProperties.refreshCookieName(), refreshToken.value())
                 .httpOnly(true)
                 .secure(secureCookies)
                 .sameSite("Lax")
                 .path("/api/v1/auth")
-                .maxAge(jwtProperties.refreshExpirationSeconds())
+                .maxAge(Duration.between(Instant.now(), refreshToken.expiresAt()))
                 .build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
     }
@@ -106,6 +125,10 @@ public class AuthController {
                 .maxAge(0)
                 .build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+    }
+
+    private static String tag(Reason reason) {
+        return reason.name().toLowerCase(Locale.ROOT);
     }
 
     private String extractRefreshTokenFromCookies(HttpServletRequest request) {

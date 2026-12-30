@@ -2,9 +2,12 @@ package dev.jotaeme.branchhub.entrypoints.rest;
 
 import dev.jotaeme.branchhub.support.AbstractPostgresIntegrationTest;
 import dev.jotaeme.branchhub.application.security.model.AuthResult;
+import dev.jotaeme.branchhub.application.security.model.IssuedRefreshToken;
+import dev.jotaeme.branchhub.application.security.model.RefreshRenewal.Reason;
+import dev.jotaeme.branchhub.application.security.model.RefreshResult;
 import dev.jotaeme.branchhub.application.security.usecase.AuthenticateUserUseCase;
 import dev.jotaeme.branchhub.application.security.usecase.RefreshTokenUseCase;
-import dev.jotaeme.branchhub.application.common.exception.UnauthorizedException;
+import dev.jotaeme.branchhub.application.security.exception.RefreshRejectedException;
 import dev.jotaeme.branchhub.application.common.exception.UnprocessableEntityException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -17,6 +20,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.Instant;
 import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
@@ -41,7 +45,7 @@ class AuthControllerWebMvcTest extends AbstractPostgresIntegrationTest {
     @Test
     void shouldLoginSuccessfullyWithValidPayload() throws Exception {
         Mockito.when(authenticateUserUseCase.execute(Mockito.any()))
-                .thenReturn(new AuthResult("jwt-token", "refresh-token"));
+                .thenReturn(new AuthResult("jwt-token", issued("refresh-token")));
 
         mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -96,7 +100,7 @@ class AuthControllerWebMvcTest extends AbstractPostgresIntegrationTest {
     @Test
     void shouldRefreshAccessTokenWithValidRefreshCookie() throws Exception {
         Mockito.when(refreshTokenUseCase.execute(Mockito.any()))
-                .thenReturn(new AuthResult("new-access-token", "new-refresh-token"));
+                .thenReturn(renewed());
 
         mockMvc.perform(post("/api/v1/auth/refresh")
                         .cookie(new jakarta.servlet.http.Cookie("REFRESH_TOKEN", "old-refresh-token")))
@@ -108,7 +112,7 @@ class AuthControllerWebMvcTest extends AbstractPostgresIntegrationTest {
     @Test
     void shouldReturnUnauthorizedWhenRefreshCookieIsMissing() throws Exception {
         Mockito.when(refreshTokenUseCase.execute(Mockito.any()))
-                .thenThrow(new UnauthorizedException("Refresh token is required"));
+                .thenThrow(new RefreshRejectedException("Refresh token is required", Reason.MISSING));
 
         mockMvc.perform(post("/api/v1/auth/refresh"))
                 .andExpect(status().isUnauthorized())
@@ -144,12 +148,20 @@ class AuthControllerWebMvcTest extends AbstractPostgresIntegrationTest {
     @Test
     void shouldRefreshFromTheSameOrigin() throws Exception {
         Mockito.when(refreshTokenUseCase.execute(Mockito.any()))
-                .thenReturn(new AuthResult("new-access-token", "new-refresh-token"));
+                .thenReturn(renewed());
 
         mockMvc.perform(post("/api/v1/auth/refresh")
                         .header("Sec-Fetch-Site", "same-origin")
                         .cookie(new jakarta.servlet.http.Cookie("REFRESH_TOKEN", "old-refresh-token")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").value("new-access-token"));
+    }
+
+    private static RefreshResult renewed() {
+        return new RefreshResult(new AuthResult("new-access-token", issued("new-refresh-token")), Reason.NONE);
+    }
+
+    private static IssuedRefreshToken issued(String value) {
+        return new IssuedRefreshToken(value, Instant.now().plusSeconds(60));
     }
 }

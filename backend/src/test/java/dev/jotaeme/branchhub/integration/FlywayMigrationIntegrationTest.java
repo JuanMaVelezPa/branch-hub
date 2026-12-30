@@ -19,14 +19,13 @@ class FlywayMigrationIntegrationTest extends AbstractPostgresIntegrationTest {
     private JdbcTemplate jdbcTemplate;
 
     @Test
-    void shouldApplyBaselineMigrationExactlyOnce() {
+    void shouldApplyEveryMigrationExactlyOnce() {
         List<Map<String, Object>> versioned = jdbcTemplate.queryForList(
-                "SELECT version, success FROM flyway_schema_history WHERE version IS NOT NULL");
+                "SELECT version, success FROM flyway_schema_history WHERE version IS NOT NULL "
+                        + "ORDER BY installed_rank");
 
-        assertThat(versioned).hasSize(1);
-        assertThat(versioned.getFirst())
-                .containsEntry("version", "1")
-                .containsEntry("success", true);
+        assertThat(versioned).extracting(row -> row.get("version")).containsExactly("1", "2");
+        assertThat(versioned).allSatisfy(row -> assertThat(row).containsEntry("success", true));
     }
 
     @Test
@@ -43,6 +42,8 @@ class FlywayMigrationIntegrationTest extends AbstractPostgresIntegrationTest {
                 "iam_role",
                 "iam_user",
                 "iam_user_role",
-                "iam_audit_log");
+                "iam_audit_log",
+                "iam_refresh_session",
+                "iam_refresh_token");
     }
 }
