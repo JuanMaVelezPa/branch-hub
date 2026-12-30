@@ -204,7 +204,7 @@ The `main-protection` ruleset requires a pull request with the four checks green
    git push origin vX.Y.Z
    ```
 
-The `Release` workflow creates the GitHub Release with that section as its notes. It fails if the tagged commit is not on `main`, or if the changelog has no section for the tag. It does not deploy anything.
+The `Release` workflow creates the GitHub Release with that section as its notes. It fails if the tagged commit is not on `main`, or if the changelog has no section for the tag. It does not deploy anything: see [Deploy a new version](#deploy-a-new-version).
 
 ## Server mode: the prod overlay
 
@@ -229,6 +229,26 @@ What the overlay changes:
 - `app` runs the `docker,prod` profiles with a `Secure` refresh cookie and Swagger on. Actuator exposes `health,info,prometheus` and is open on the private network so Prometheus can scrape it; Nginx serves only `/actuator/health` publicly.
 - Grafana allows anonymous `Viewer` access with the login form and sign-up disabled. The admin account stays configured for `grafana-cli` through `docker exec`.
 - Alertmanager reads the real Discord webhook from `monitoring/alertmanager/discord-webhook-url`.
+
+### Deploy a new version
+
+Merging to `main` does not change the published demo. Deploy by hand, on the server, once CI is green on `main`:
+
+```bash
+git switch main && git pull
+docker compose up -d --build --wait
+```
+
+- The demo runs from the same checkout used for development. `docker compose up --build` publishes whatever is checked out, so run it only from a clean `main`.
+- Compose does not notice changes inside the mounted files of `monitoring/`. If the pull changed any, also run `docker compose restart prometheus alertmanager blackbox grafana`.
+- Then check both public hostnames.
+
+To go back to an earlier release, check out its tag and build again. This does not undo database migrations, and versions before `v1.3.1` use the old PostgreSQL 18 volume:
+
+```bash
+git switch --detach vX.Y.Z
+docker compose up -d --build --wait
+```
 
 ## Next steps
 

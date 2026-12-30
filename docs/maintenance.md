@@ -111,5 +111,5 @@ curl -s https://endoflife.date/api/v1/products/prometheus/ \
 ## After the review
 
 1. Open the pull request. The four required checks must pass.
-2. Deploy it to the published demo, and check both public hostnames.
+2. [Deploy it](getting-started.md#deploy-a-new-version) to the published demo, and check both public hostnames.
 3. Update the table of support end dates above, and [CHANGELOG.md](../CHANGELOG.md).
