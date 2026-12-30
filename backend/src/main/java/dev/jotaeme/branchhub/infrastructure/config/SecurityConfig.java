@@ -5,7 +5,6 @@ import dev.jotaeme.branchhub.infrastructure.security.JwtAuthenticationFilter;
 import dev.jotaeme.branchhub.infrastructure.security.JwtProperties;
 import dev.jotaeme.branchhub.infrastructure.security.LoginLockoutProperties;
 import dev.jotaeme.branchhub.infrastructure.security.UnissuedCsrfTokenRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,6 +26,7 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.net.URI;
@@ -46,7 +46,7 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             JwtAuthenticationFilter jwtAuthenticationFilter,
-            ObjectMapper objectMapper)
+            JsonMapper jsonMapper)
             throws Exception {
         http
                 // Only the auth endpoints use a cookie; the rest needs a JWT header, which browsers never add by themselves
@@ -55,8 +55,8 @@ public class SecurityConfig {
                         .csrfTokenRepository(new UnissuedCsrfTokenRepository()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(ex -> ex
-                        .authenticationEntryPoint(problemAuthEntryPoint(objectMapper))
-                        .accessDeniedHandler(problemAccessDeniedHandler(objectMapper)))
+                        .authenticationEntryPoint(problemAuthEntryPoint(jsonMapper))
+                        .accessDeniedHandler(problemAccessDeniedHandler(jsonMapper)))
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers(
                             "/api/v1/auth/**",
@@ -85,25 +85,25 @@ public class SecurityConfig {
     }
 
     @Bean
-    AuthenticationEntryPoint problemAuthEntryPoint(ObjectMapper objectMapper) {
+    AuthenticationEntryPoint problemAuthEntryPoint(JsonMapper jsonMapper) {
         return (request, response, ex) -> writeProblemDetail(
                 response,
                 request,
                 HttpServletResponse.SC_UNAUTHORIZED,
                 "Unauthorized",
                 "Authentication is required to access this resource",
-                objectMapper);
+                jsonMapper);
     }
 
     @Bean
-    AccessDeniedHandler problemAccessDeniedHandler(ObjectMapper objectMapper) {
+    AccessDeniedHandler problemAccessDeniedHandler(JsonMapper jsonMapper) {
         return (request, response, ex) -> writeProblemDetail(
                 response,
                 request,
                 HttpServletResponse.SC_FORBIDDEN,
                 "Forbidden",
                 "You do not have permission to access this resource",
-                objectMapper);
+                jsonMapper);
     }
 
     @Bean
@@ -130,7 +130,7 @@ public class SecurityConfig {
             int status,
             String title,
             String detail,
-            ObjectMapper objectMapper) throws IOException {
+            JsonMapper jsonMapper) throws IOException {
         response.setStatus(status);
         response.setContentType("application/problem+json");
         Map<String, Object> body = new LinkedHashMap<>();
@@ -140,6 +140,6 @@ public class SecurityConfig {
         body.put("detail", detail);
         body.put("instance", request.getRequestURI());
         body.put("timestamp", Instant.now());
-        objectMapper.writeValue(response.getOutputStream(), body);
+        jsonMapper.writeValue(response.getOutputStream(), body);
     }
 }
