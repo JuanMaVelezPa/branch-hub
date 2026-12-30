@@ -1,6 +1,6 @@
 # Architecture
 
-Branch Hub has three parts: a Spring Boot 4 API (`backend/`), an Angular 21 SPA (`frontend/`), and an observability stack (`monitoring/`). The HTTP contract under `/api/v1` is the boundary between the SPA and the API. Docker Compose runs everything on one network.
+Branch Hub has three parts: a Spring Boot 4 API (`backend/`), an Angular 22 SPA (`frontend/`), and an observability stack (`monitoring/`). The HTTP contract under `/api/v1` is the boundary between the SPA and the API. Docker Compose runs everything on one network.
 
 ## System view
 
@@ -123,7 +123,7 @@ Defaults: `page=0`, `size=10`, maximum `size=100`, `sort=property,asc|desc` with
 
 ## Errors
 
-Handled errors are RFC 7807 Problem Details: `type`, `title`, `status`, `detail`, `instance`, `timestamp`, and an optional `errors` list for validation failures. `GlobalExceptionHandler` builds them for controller errors, and `SecurityConfig` builds the same shape for 401 and 403 responses. The `type` is `https://api.branch-hub/errors/{status}`.
+Handled errors are RFC 7807 Problem Details: `type`, `title`, `status`, `detail`, `instance`, `timestamp`, and an optional `errors` list for validation failures. `GlobalExceptionHandler` builds them for controller errors, and `SecurityConfig` builds the same shape for 401 and 403 responses. Both write `timestamp` as an ISO-8601 string. The `type` is `https://api.branch-hub/errors/{status}`.
 
 ## Authentication and access
 

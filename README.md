@@ -4,7 +4,7 @@
 [![CodeQL](https://github.com/JuanMaVelezPa/branch-hub/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/JuanMaVelezPa/branch-hub/actions/workflows/codeql.yml?query=branch%3Amain)
 [![Latest release](https://img.shields.io/github/v/release/JuanMaVelezPa/branch-hub)](https://github.com/JuanMaVelezPa/branch-hub/releases/latest)
 
-A full-stack app to manage company branches, built like a production system: Spring Boot 4 + Angular 21, secure by default, observable end to end.
+A full-stack app to manage company branches, built like a production system: Spring Boot 4 + Angular 22, secure by default, observable end to end.
 
 ## Live demo
 
@@ -66,8 +66,8 @@ The SPA talks to the API through Nginx on the same origin. The API owns PostgreS
 | Area | Technologies |
 | ---- | ------------ |
 | Backend | Java 25, Spring Boot 4, Spring Security, Spring Data JPA, springdoc-openapi, Gradle |
-| Frontend | Angular 21 (standalone components, signals), TypeScript, TanStack Query, Tailwind CSS 4, DaisyUI 5 |
-| Data and messaging | PostgreSQL 18, Flyway, Apache Kafka (transactional outbox) |
+| Frontend | Angular 22 (standalone components, signals), TypeScript, TanStack Query, Tailwind CSS 4, DaisyUI 5 |
+| Data and messaging | PostgreSQL 19, Flyway, Apache Kafka (transactional outbox) |
 | Observability | Micrometer, Prometheus, Grafana, Alertmanager (Discord), Blackbox exporter, JSON logs |
 | Testing | JUnit 6, Spring MVC slice tests, Testcontainers, Vitest, Playwright |
 | Delivery | Docker, Docker Compose, Nginx, GitHub Actions |
@@ -98,7 +98,7 @@ branch-hub/
 
 - [Getting started](docs/getting-started.md) and [architecture](docs/architecture.md)
 - [Backend README](backend/README.md) and [frontend README](frontend/README.md)
-- [Security notes](docs/security.md)
+- [Security notes](docs/security.md) and [monthly maintenance](docs/maintenance.md)
 - [Documentation index](docs/README.md), including the Postman collection
 - [Changelog](CHANGELOG.md)
 
