@@ -14,10 +14,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The job names are required checks in the ruleset of main: renaming one means updating the ruleset
-# Pinned runner: ubuntu-latest is already 26.04, which Playwright 1.59 does not support
+# Pinned runner: ubuntu-latest moves to a new Ubuntu release without notice, and Playwright may not support it yet
 jobs:
   backend:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     defaults:
       run:
@@ -49,7 +49,7 @@ jobs:
           if-no-files-found: ignore
 
   frontend:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     defaults:
       run:
@@ -84,7 +84,7 @@ jobs:
         run: npm test
 
   config:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     defaults:
       run:
@@ -118,7 +118,7 @@ jobs:
             --entrypoint amtool "$ALERTMANAGER_IMAGE" check-config /etc/alertmanager/alertmanager.yml
 
   e2e:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
