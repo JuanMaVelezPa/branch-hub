@@ -14,6 +14,7 @@ export const es: Dictionary = {
   sidebarExpand: 'Expandir barra lateral',
   logout: 'Cerrar sesión',
   routeError: 'No se pudo abrir esa página. Revisa tu conexión y reintenta.',
+  tooManyRequests: 'Demasiadas solicitudes. Espera un momento y reintenta.',
   dismiss: 'Descartar',
   retry: 'Reintentar',
   cancel: 'Cancelar',

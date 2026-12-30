@@ -26,7 +26,7 @@ export class MyProfileComponent {
   }));
 
   protected errorMessage(err: unknown): string {
-    const m = problemDetailMessage(err);
+    const m = problemDetailMessage(err, this.i18n);
     if (m === 'Unexpected error' || m === 'Request failed') {
       return this.i18n.t('profileLoadFailed');
     }

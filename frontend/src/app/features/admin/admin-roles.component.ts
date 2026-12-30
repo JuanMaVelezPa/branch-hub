@@ -27,7 +27,7 @@ export class AdminRolesComponent {
   readonly loading = computed(() => this.rolesQuery.isPending());
   readonly error = computed(() => {
     const err = this.rolesQuery.error();
-    return err ? problemDetailMessage(err) : null;
+    return err ? problemDetailMessage(err, this.i18n) : null;
   });
   readonly roles = computed(() => this.rolesQuery.data() ?? []);
 }

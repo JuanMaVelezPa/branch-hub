@@ -168,6 +168,13 @@ jobs:
         working-directory: frontend
         run: npm run test:e2e:admin-smoke
 
+      # After the suites, which also prove that normal use stays under the limits
+      - name: Login rate limit
+        run: .github/scripts/check-login-rate-limit.sh
+
+      - name: Security headers
+        run: .github/scripts/check-security-headers.sh
+
       - name: Print Compose logs
         if: failure()
         run: docker compose logs --no-color

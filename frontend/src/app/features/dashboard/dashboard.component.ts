@@ -10,6 +10,7 @@ import { meQueryKeys } from '../../core/auth/me-query.keys';
 import { BranchApiService } from '../../core/branches/branch-api.service';
 import { branchQueryKeys } from '../../core/branches/branch-query.keys';
 import { I18nService, type TranslationKey } from '../../core/i18n/i18n.service';
+import { isRateLimited } from '../../core/util/http-error';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { InlineAlertComponent } from '../../shared/ui/inline-alert/inline-alert.component';
 import { formatRelativeTime } from '../../shared/util/relative-time';
@@ -85,6 +86,20 @@ export class DashboardComponent {
 
   protected readonly summaryError = computed(
     () => this.branchCountQuery.isError() || (this.isSuperAdmin() && this.userCountQuery.isError()),
+  );
+
+  protected readonly summaryErrorMessage = computed(() =>
+    this.i18n.t(
+      isRateLimited(this.branchCountQuery.error()) || isRateLimited(this.userCountQuery.error())
+        ? 'tooManyRequests'
+        : 'dashboardSummaryError',
+    ),
+  );
+
+  protected readonly activityErrorMessage = computed(() =>
+    this.i18n.t(
+      isRateLimited(this.activityQuery.error()) ? 'tooManyRequests' : 'dashboardActivityError',
+    ),
   );
 
   protected readonly branchTotal = computed(() => this.branchCountQuery.data()?.totalElements ?? 0);

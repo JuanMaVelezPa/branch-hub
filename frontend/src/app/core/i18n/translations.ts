@@ -19,6 +19,7 @@ export const en = {
   sidebarExpand: 'Expand sidebar',
   logout: 'Log out',
   routeError: "Couldn't open that page. Check your connection and retry.",
+  tooManyRequests: 'Too many requests. Wait a moment and retry.',
   dismiss: 'Dismiss',
   retry: 'Retry',
   cancel: 'Cancel',

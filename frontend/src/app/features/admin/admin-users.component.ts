@@ -138,7 +138,7 @@ export class AdminUsersComponent {
     effect(() => {
       const err = this.usersQuery.error();
       this.errorTitle.set('usersLoadFailed');
-      this.error.set(err ? problemDetailMessage(err) : null);
+      this.error.set(err ? problemDetailMessage(err, this.i18n) : null);
     });
   }
 
@@ -270,7 +270,7 @@ export class AdminUsersComponent {
 
   private fail(title: TranslationKey, err: unknown): void {
     this.errorTitle.set(title);
-    this.error.set(problemDetailMessage(err));
+    this.error.set(problemDetailMessage(err, this.i18n));
   }
 
   onPageChange(nextPage: number): void {

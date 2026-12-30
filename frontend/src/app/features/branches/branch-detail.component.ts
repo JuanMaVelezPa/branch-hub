@@ -54,7 +54,7 @@ export class BranchDetailComponent {
       return actionErr;
     }
     const err = this.branchQuery.error();
-    return err ? problemDetailMessage(err) : null;
+    return err ? problemDetailMessage(err, this.i18n) : null;
   });
   /** Names what failed: the deactivation or the load. */
   readonly errorTitle = computed<TranslationKey>(() =>
@@ -109,7 +109,7 @@ export class BranchDetailComponent {
           invalidateBranchListQueries(this.queryClient);
           this.ui.success(this.i18n.t('toastBranchDeactivated'));
         },
-        error: (err) => this.deactivateError.set(problemDetailMessage(err)),
+        error: (err) => this.deactivateError.set(problemDetailMessage(err, this.i18n)),
       });
   }
 }
