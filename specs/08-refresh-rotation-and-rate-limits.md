@@ -1,6 +1,6 @@
 # SPEC 08 — Refresh token rotation and rate limits
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 02, SPEC 04, SPEC 05, SPEC 06
 > **Date:** 2026-12-29
 > **Objective:** Make every login session revocable on the server, with single-use refresh tokens, limit the requests that one IP can send to the published API, and send the security headers on every page.
@@ -235,46 +235,48 @@ Steps marked *(owner)* are run by the owner. Claude proposes the exact commands.
 
 **Sessions:**
 
-- [ ] A renewal returns a refresh token different from the one sent.
-- [ ] A token used more than 10 seconds ago gets a `401`, and the newest token of that session stops working too.
-- [ ] Reuse in one session does not close another session of the same user.
-- [ ] Two renewals at the same time with the same token both answer `200`.
-- [ ] After logout, the previous cookie gets a `401` on `/auth/refresh`.
-- [ ] `/auth/logout` answers `204` with no cookie.
-- [ ] A disabled account gets a `401` on `/auth/refresh`, and enabling it again does not bring that session back.
-- [ ] A session older than 30 days cannot renew, even if it was used the day before.
-- [ ] The database has no refresh token in clear text.
-- [ ] The access token expires 900 seconds after it is issued, also on the published demo.
-- [ ] `/actuator/prometheus` shows `app_auth_refresh_total` with its `outcome` and `reason`.
+- [x] A renewal returns a refresh token different from the one sent.
+- [x] A token used more than 10 seconds ago gets a `401`, and the newest token of that session stops working too.
+- [x] Reuse in one session does not close another session of the same user.
+- [x] Two renewals at the same time with the same token both answer `200`.
+- [x] After logout, the previous cookie gets a `401` on `/auth/refresh`.
+- [x] `/auth/logout` answers `204` with no cookie.
+- [x] A disabled account gets a `401` on `/auth/refresh`, and enabling it again does not bring that session back.
+- [x] A session older than 30 days cannot renew, even if it was used the day before.
+- [x] The database has no refresh token in clear text.
+- [x] The access token expires 900 seconds after it is issued, also on the published demo.
+- [x] `/actuator/prometheus` shows `app_auth_refresh_total` with its `outcome` and `reason`.
 
 **SPA:**
 
-- [ ] Reloading `/branches` with a valid session stays on `/branches`, and the account menu shows the email.
-- [ ] A visitor who never logged in sends no request to `/auth/refresh`.
-- [ ] A `429` or a network failure on renewal does not log the user out.
-- [ ] A `429` on login shows a message in the active language.
-- [ ] The `en` and `es` dictionaries have the same keys.
+- [x] Reloading `/branches` with a valid session stays on `/branches`, and the account menu shows the email.
+- [x] A visitor who never logged in sends no request to `/auth/refresh`.
+- [x] A `429` or a network failure on renewal does not log the user out.
+- [x] A `429` on login shows a message in the active language.
+- [x] The `en` and `es` dictionaries have the same keys.
 
 **Limits:**
 
-- [ ] The seventh login in a row from one IP gets a `429` with `application/problem+json` and `Retry-After`.
-- [ ] At that moment, another IP can still log in on the published demo.
-- [ ] Browsing every page of the SPA at normal speed produces no `429`.
-- [ ] Both Playwright suites pass with the limits on.
-- [ ] `openapi.generated.ts` does not change.
+- [x] The seventh login in a row from one IP gets a `429` with `application/problem+json` and `Retry-After`.
+- [x] At that moment, another IP can still log in on the published demo.
+- [x] Browsing every page of the SPA at normal speed produces no `429`.
+- [x] Both Playwright suites pass with the limits on.
+- [x] `openapi.generated.ts` does not change.
 
 **Security headers:**
 
-- [ ] `/`, `/login`, a `.js` file, `/api/v1/public/demo` and a `429` send the four headers.
-- [ ] `/` keeps `Cache-Control: no-cache, no-store, must-revalidate`, and static files stay `immutable`.
+- [x] `/`, `/login`, a `.js` file, `/api/v1/public/demo` and a `429` send the four headers.
+- [x] `/` keeps `Cache-Control: no-cache, no-store, must-revalidate`, and static files stay `immutable`.
 - [ ] Login, dashboard, branches, admin and profile show no CSP violation in the console, in CI and on the published demo.
-- [ ] Swagger still loads through `web`.
+  - Met in CI, not on the demo. Cloudflare Web Analytics adds `static.cloudflareinsights.com/beacon.min.js` to the page, and the CSP blocks it. Nothing else is blocked on login, dashboard, branches and profile.
+  - Accepted by the owner on 2026-12-29: Web Analytics stays on for `jotaeme.dev`, and the demo sends no statistics. Allowing that script in the CSP goes in its own spec.
+- [x] Swagger still loads through `web`.
 
 **Closure:**
 
-- [ ] `./gradlew clean test`, `npm test` and the four required checks pass.
-- [ ] `docs/security.md` no longer lists the missing rate limit as a known gap.
-- [ ] The tag `v1.4.0` has a GitHub Release whose notes equal its section of `CHANGELOG.md`.
+- [x] `./gradlew clean test`, `npm test` and the four required checks pass.
+- [x] `docs/security.md` no longer lists the missing rate limit as a known gap.
+- [x] The tag `v1.4.0` has a GitHub Release whose notes equal its section of `CHANGELOG.md`.
 
 ## Decisions taken and discarded
 
